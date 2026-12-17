@@ -367,4 +367,4 @@ class PrioritizedReplayBuffer(SimpleReplayBuffer):
         self._size = 0
         self.tree = SumTree(self.capacity)
         self.max_priority = 1.0
-self.frame = 1
+        self.frame = 1
