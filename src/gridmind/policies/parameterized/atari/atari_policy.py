@@ -86,5 +86,11 @@ class AtariPolicy(BaseParameterizedPolicy):
 
         return action_prob
 
+    def get_all_action_probabilities(self, states):
+        logits = self.forward(states)
+        dist = Categorical(logits=logits)
+
+        return dist.probs
+
     def update(self, state, action):
         pass
