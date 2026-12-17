@@ -5,6 +5,7 @@ from gridmind.policies.parameterized.discrete_action_mlp_policy import (
     DiscreteActionMLPPolicy,
 )
 from gridmind.utils.algorithm_util.episode_collector import collect_episode
+from gridmind.utils.algorithm_util.gradient_util import gradient_norm
 from gridmind.utils.algorithm_util.trajectory import Trajectory
 from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
     BasicPerformanceEvaluator,
@@ -117,7 +118,9 @@ class Reinforce(BaseLearningAlgorithm):
                     self.policy.parameters(),
                 )
                 if i % 100 == 0 and i != 0:
-                    self.logger.debug(f"Policy grads: {policy_grads}")
+                    self.logger.debug(
+                        "Policy grad norm: %.4g", gradient_norm(policy_grads)
+                    )
 
                 with torch.no_grad():
                     for param, grad in zip(self.policy.parameters(), policy_grads):

@@ -4,6 +4,7 @@ from gridmind.algorithms.base_learning_algorithm import BaseLearningAlgorithm
 from gridmind.policies.parameterized.discrete_action_mlp_policy import (
     DiscreteActionMLPPolicy,
 )
+from gridmind.utils.algorithm_util.gradient_util import gradient_norm
 from gridmind.value_estimators.base_nn_estimator import BaseNNEstimator
 
 from gridmind.value_estimators.state_value_estimators.nn_value_estimator_multilayer import (
@@ -146,13 +147,16 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                     cur_state_value, self.value_estimator.parameters()
                 )
 
-                self.logger.debug(f"Value grads: {value_grads}")
-
                 policy_grads = torch.autograd.grad(
                     self.policy.get_log_action_prob(observation, action),
                     self.policy.parameters(),
                 )
-                self.logger.debug(f"Policy grads: {policy_grads}")
+
+                value_norm = gradient_norm(value_grads)
+                policy_norm = gradient_norm(policy_grads)
+                self.logger.debug(
+                    "Grad norms: value %.4g, policy %.4g", value_norm, policy_norm
+                )
 
                 # if self.clip_grads:
                 #     value_grads = [
@@ -171,11 +175,6 @@ class OneStepActorCritic(BaseLearningAlgorithm):
 
                 if self.clip_grads:
                     # Clipping for value gradients
-                    value_norm = torch.sqrt(
-                        sum(
-                            grad.norm() ** 2 for grad in value_grads if grad is not None
-                        )
-                    )
                     if value_norm > self.grad_clip_value:
                         scaling_factor = self.grad_clip_value / value_norm
                         value_grads = [
@@ -183,16 +182,7 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                             for grad in value_grads
                         ]
 
-                    self.logger.debug(f"Clipped value grads: {value_grads}")
-
                     # Clipping for policy gradients
-                    policy_norm = torch.sqrt(
-                        sum(
-                            grad.norm() ** 2
-                            for grad in policy_grads
-                            if grad is not None
-                        )
-                    )
                     if policy_norm > self.grad_clip_value:
                         scaling_factor = self.grad_clip_value / policy_norm
                         policy_grads = [
@@ -200,7 +190,11 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                             for grad in policy_grads
                         ]
 
-                    self.logger.debug(f"Clipped policy grads: {policy_grads}")
+                    self.logger.debug(
+                        "Clipped grad norms: value %.4g, policy %.4g",
+                        gradient_norm(value_grads),
+                        gradient_norm(policy_grads),
+                    )
 
                 with torch.no_grad():
                     for param, grad in zip(
