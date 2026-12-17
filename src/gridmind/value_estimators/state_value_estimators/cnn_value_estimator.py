@@ -53,21 +53,5 @@ class CNNValueEstimator(nn.Module):
         # A single state gives shape (1,), like NNValueEstimatorMultilayer.
         return value.squeeze(0) if is_single_state else value
 
-    def get_action(self, state):
-        action_probs = self.forward(state)
-
-        action_probs = F.softmax(action_probs, dim=-1)
-
-        action = torch.multinomial(action_probs, num_samples=1).detach().cpu().item()
-
-        return action
-
-    def get_action_prob(self, state, action):
-        action_probs = self.forward(state)
-
-        action_probs = F.softmax(action_probs, dim=-1)
-
-        return action_probs[action]
-
     def update(self, state, action, value):
         pass
