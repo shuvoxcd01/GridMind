@@ -16,7 +16,7 @@ from gridmind.wrappers.policy_wrappers.preprocessed_observation_policy_wrapper i
     PreprocessedObservationPolicyWrapper,
 )
 from gymnasium import Env
-from tqdm import trange
+from tqdm import tqdm
 
 
 class BaseLearningAlgorithm(ABC):
@@ -246,6 +246,30 @@ class BaseLearningAlgorithm(ABC):
             **kwargs,
         )
 
+    def _epoch_sizes(self, num_iter: int) -> list[int]:
+        """Split num_iter episodes (or steps) into training epochs.
+
+        Without an evaluator or divergence detector, training runs as one
+        epoch. Otherwise each epoch is epoch_eval_interval long (default:
+        a tenth of the run), clamped to [1, num_iter], and any remainder
+        becomes a shorter final epoch, so exactly num_iter are trained.
+        The default is computed per call and not stored, so it doesn't
+        carry over to a later run of a different length.
+        """
+        if num_iter <= 0:
+            return []
+
+        if not (self.perform_evaluation or self.monitor_divergence):
+            return [num_iter]
+
+        interval = self.epoch_eval_interval
+        if interval is None:
+            interval = num_iter // 10
+        interval = min(max(interval, 1), num_iter)
+
+        num_full, remainder = divmod(num_iter, interval)
+        return [interval] * num_full + ([remainder] if remainder else [])
+
     def _training_wrapper(
         self,
         num_iter: int,
@@ -255,30 +279,25 @@ class BaseLearningAlgorithm(ABC):
         *args,
         **kwargs,
     ):
-        num_outer_iter = 1
-        num_inner_iter = num_iter
+        num_trained = 0
 
-        if self.perform_evaluation or self.monitor_divergence:
-            if self.epoch_eval_interval is None:
-                self.epoch_eval_interval = num_iter // 10
-            num_outer_iter = num_iter // self.epoch_eval_interval
-            num_inner_iter = self.epoch_eval_interval
-
-        for epoch in trange(num_outer_iter):
+        for epoch_size in tqdm(self._epoch_sizes(num_iter)):
             if self.stop_on_divergence:
                 policy_prev = self.get_policy_cloned()
 
-            training_fn(num_inner_iter, prediction_only, *args, **kwargs)
+            training_fn(epoch_size, prediction_only, *args, **kwargs)
+            num_trained += epoch_size
 
             if self.perform_evaluation:
                 performance_evaluation = (
                     self.performance_evaluator.evaluate_performance()
                 )
                 if performance_evaluation:
-                    steps_count = epoch * num_inner_iter
+                    # Logged against the episodes (or steps) trained so far,
+                    # which includes the epoch just finished.
                     if self.write_summary:
                         for key, value in performance_evaluation.items():
-                            self.summary_writer.add_scalar(key, value, steps_count)
+                            self.summary_writer.add_scalar(key, value, num_trained)
 
             if self.monitor_divergence and self.divergence_detector.detect_divergence():
                 self.logger.warning("Divergence detected.")
