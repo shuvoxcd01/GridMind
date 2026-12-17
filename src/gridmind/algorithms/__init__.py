@@ -9,11 +9,19 @@ from gridmind.algorithms.function_approximation.temporal_difference.control.deep
 from gridmind.algorithms.function_approximation.temporal_difference.control.episodic_semi_gradient_sarsa import (
     EpisodicSemiGradientSARSA,
 )
+from gridmind.algorithms.function_approximation.monte_carlo.control.reinforce import (
+    Reinforce,
+)
+from gridmind.algorithms.function_approximation.monte_carlo.control.reinforce_with_baseline import (
+    ReinforceWithBaseline,
+)
 
 ProximalPolicyOptimization = PPO
 ActorCritic = OneStepActorCritic
 SARSA = SemiGradientSARSA = EpisodicSemiGradientSARSA
 DQL = DeepQLearning
+Reinforce = Reinforce
+ReinforceWithBaseline = ReinforceWithBaseline
 
 # Tabular algorithms
 from gridmind.algorithms.tabular.temporal_difference.control.q_learning import (
@@ -47,6 +55,8 @@ __all__ = [
     "ActorCritic",
     "SARSA",
     "DQL",
+    "Reinforce",
+    "ReinforceWithBaseline",
     "QLearningTabular",
     "SarsaTabular",
     "NStepSARSATabular",
