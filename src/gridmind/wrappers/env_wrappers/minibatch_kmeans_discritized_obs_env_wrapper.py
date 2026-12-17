@@ -42,8 +42,8 @@ class MiniBatchKMeansDiscritizedObservationEnvWrapper(BaseGymWrapper):
         discrete_observation = self.kmeans.predict([observation])[0]
         return discrete_observation
 
-    def reset(self):
-        obs, info = super().reset()
+    def reset(self, *, seed=None, options=None):
+        obs, info = super().reset(seed=seed, options=options)
         obs = self.discritize_obs(observation=obs)
 
         return obs, info

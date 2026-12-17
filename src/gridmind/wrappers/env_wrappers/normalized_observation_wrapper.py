@@ -15,8 +15,8 @@ class NormalizedObservationWrapper(BaseGymWrapper):
 
         return normalized_observation
 
-    def reset(self):
-        observation, info = self.env.reset()
+    def reset(self, *, seed=None, options=None):
+        observation, info = self.env.reset(seed=seed, options=options)
         normalized_observation = self.normalize_observation(observation)
 
         return normalized_observation, info

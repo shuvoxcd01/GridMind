@@ -104,9 +104,9 @@ class FrozenLakeEnvWrapper(BaseGymWrapper):
 
         return observation_encoded, reward, terminated, truncated, info
 
-    def reset(self):
+    def reset(self, *, seed=None, options=None):
         self.num_steps = 0
-        observation, info = self.env.reset()
+        observation, info = self.env.reset(seed=seed, options=options)
 
         observation_encoded = self.encoder(observation).astype(float)
 

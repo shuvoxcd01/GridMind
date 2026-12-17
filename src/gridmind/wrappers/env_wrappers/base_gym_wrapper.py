@@ -5,8 +5,8 @@ class BaseGymWrapper:
     def __init__(self, env: gymnasium.Env):
         self.env = env
 
-    def reset(self):
-        return self.env.reset()
+    def reset(self, *, seed=None, options=None):
+        return self.env.reset(seed=seed, options=options)
 
     def step(self, action):
         return self.env.step(action)
@@ -16,9 +16,6 @@ class BaseGymWrapper:
 
     def render(self):
         return self.env.render()
-
-    def seed(self, seed=None):
-        return self.env.seed(seed)
 
     def get_action_space(self):
         return self.env.action_space
