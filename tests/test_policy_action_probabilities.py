@@ -115,11 +115,6 @@ def test_atari_actor_critic_policy_can_be_instantiated():
 # DiscreteActionCNNPolicy
 
 
-@pytest.mark.xfail(
-    raises=RuntimeError,
-    strict=True,
-    reason="C4: the conv-size probe in __init__ skips the NHWC->NCHW permute",
-)
 def test_discrete_cnn_policy_batch_probabilities():
     policy = DiscreteActionCNNPolicy(ATARI_SHAPE_HWC, NUM_ACTIONS)
     states = torch.rand(3, *ATARI_SHAPE_HWC)
@@ -129,6 +124,32 @@ def test_discrete_cnn_policy_batch_probabilities():
     assert probs.shape == (3, NUM_ACTIONS)
     torch.testing.assert_close(probs.sum(dim=-1), torch.ones(3))
     torch.testing.assert_close(probs, torch.softmax(policy(states), dim=-1))
+
+
+def test_discrete_cnn_policy_single_state_probabilities():
+    policy = DiscreteActionCNNPolicy(ATARI_SHAPE_HWC, NUM_ACTIONS)
+    state = torch.rand(*ATARI_SHAPE_HWC)
+
+    probs = policy.get_all_action_probabilities(state)
+
+    assert probs.shape == (NUM_ACTIONS,)
+    torch.testing.assert_close(probs.sum(), torch.tensor(1.0))
+
+
+def test_discrete_cnn_policy_single_state_methods_are_consistent():
+    policy = DiscreteActionCNNPolicy(ATARI_SHAPE_HWC, NUM_ACTIONS)
+    state = torch.rand(*ATARI_SHAPE_HWC)
+
+    probs = policy.get_all_action_probabilities(state)
+
+    for action in range(NUM_ACTIONS):
+        prob = policy.get_action_prob(state, action)
+        log_prob = policy.get_log_action_prob(state, action)
+        assert prob.ndim == 0 and log_prob.ndim == 0
+        torch.testing.assert_close(prob, probs[action])
+        torch.testing.assert_close(log_prob, torch.log(probs[action]))
+
+    assert policy.get_action(state) in range(NUM_ACTIONS)
 
 
 # ContinuousActionMLPPolicy
