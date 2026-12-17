@@ -22,7 +22,6 @@ class Reinforce(BaseLearningAlgorithm):
         step_size: float = 0.0001,
         discount_factor: float = 0.99,
         feature_constructor=None,
-        grad_clip_value: float = 1.0,
         summary_dir: Optional[str] = None,
         write_summary: bool = False,
     ):
@@ -33,7 +32,6 @@ class Reinforce(BaseLearningAlgorithm):
         self.step_size = step_size
         self.discount_factor = discount_factor
         self.feature_constructor = feature_constructor
-        self.grad_clip_value = grad_clip_value
 
         observation_shape = (
             self.env.observation_space.shape
@@ -111,6 +109,7 @@ class Reinforce(BaseLearningAlgorithm):
                 obs, action, reward = trajectory.get_step(timestep)
                 discounted_return = self.discount_factor * discounted_return + reward
 
+                obs = self._preprocess(obs)
                 log_prob = self.policy.get_log_action_prob(obs, action)
 
                 policy_grads = torch.autograd.grad(
@@ -119,14 +118,6 @@ class Reinforce(BaseLearningAlgorithm):
                 )
                 if i % 100 == 0 and i != 0:
                     self.logger.debug(f"Policy grads: {policy_grads}")
-
-                # Clipping for policy gradients
-                policy_norm = torch.sqrt(sum(grad.norm()**2 for grad in policy_grads if grad is not None))
-                if policy_norm > self.grad_clip_value:
-                    scaling_factor = self.grad_clip_value / policy_norm
-                    policy_grads = [grad * scaling_factor if grad is not None else None for grad in policy_grads]
-
-                # self.logger.debug(f"Clipped policy grads: {policy_grads}")
 
                 with torch.no_grad():
                     for param, grad in zip(self.policy.parameters(), policy_grads):
