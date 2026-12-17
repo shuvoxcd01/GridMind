@@ -31,21 +31,30 @@ class DiscreteActionCNNPolicy(BaseParameterizedPolicy):
 
     def _get_conv_output_size(self, x):
         """Helper function to compute the size of the flattened output after convolutions."""
+        x = x.permute(0, 3, 1, 2)  # (N, H, W, C) -> (N, C, H, W), same as forward()
         x = self.conv1(x)
         x = self.conv2(x)
         x = self.conv3(x)
-        return x.view(1, -1).size(1)
+        # reshape, not view: the permuted input makes the conv output non-contiguous
+        return x.reshape(1, -1).size(1)
 
     def forward(self, x):
-        x = x.permute(0, 3, 1, 2)
+        # Accept a single (H, W, C) state as well as an (N, H, W, C) batch.
+        is_single_state = x.ndim == 3
+        if is_single_state:
+            x = x.unsqueeze(0)
+
+        x = x.permute(0, 3, 1, 2)  # (N, H, W, C) -> (N, C, H, W)
 
         x = F.relu(self.conv1(x))
         x = F.relu(self.conv2(x))
         x = F.relu(self.conv3(x))
-        x = x.view(x.size(0), -1)  # Flatten
+        x = x.reshape(x.size(0), -1)  # Flatten
         x = F.relu(self.fc1(x))
+        logits = self.fc2(x)
 
-        return self.fc2(x)
+        # A single state gives (num_actions,), like DiscreteActionMLPPolicy.
+        return logits.squeeze(0) if is_single_state else logits
 
     def get_action(self, state):
         action_probs = self.forward(state)
@@ -62,6 +71,11 @@ class DiscreteActionCNNPolicy(BaseParameterizedPolicy):
         action_probs = F.softmax(action_probs, dim=-1)
 
         return action_probs[action]
+
+    def get_log_action_prob(self, state: torch.Tensor, action: int) -> torch.Tensor:
+        logits = self.forward(state)
+        log_probs = F.log_softmax(logits, dim=-1)
+        return log_probs[action]
 
     def get_all_action_probabilities(self, states):
         action_probs = self.forward(states)
