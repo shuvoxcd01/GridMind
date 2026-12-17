@@ -47,8 +47,6 @@ agent = OneStepActorCritic(
     value_step_size=0.0001,
     feature_constructor=feature_constructor,
     discount_factor=0.99,
-    clip_grads=True,
-    grad_clip_value=1.0,
 )
 
 eval_env = gym.make("CartPole-v1", render_mode="rgb_array")

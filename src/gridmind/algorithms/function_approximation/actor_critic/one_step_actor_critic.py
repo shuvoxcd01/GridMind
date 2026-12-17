@@ -1,3 +1,4 @@
+import logging
 import numbers
 from typing import Callable, Optional
 from gridmind.algorithms.base_learning_algorithm import BaseLearningAlgorithm
@@ -26,8 +27,6 @@ class OneStepActorCritic(BaseLearningAlgorithm):
         value_step_size: float = 0.001,
         discount_factor: float = 1.0,
         feature_constructor: Callable = None,
-        clip_grads: bool = True,
-        grad_clip_value: float = 1.0,
         summary_dir: Optional[str] = None,
         write_summary: bool = False,
     ):
@@ -40,8 +39,6 @@ class OneStepActorCritic(BaseLearningAlgorithm):
         self.policy_step_size = policy_step_size
         self.value_step_size = value_step_size
         self.discount_factor = discount_factor
-        self.clip_grads = clip_grads
-        self.grad_clip_value = grad_clip_value
 
         self.feature_constructor = feature_constructor
         observation_shape = (
@@ -152,50 +149,18 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                     self.policy.parameters(),
                 )
 
-                value_norm = gradient_norm(value_grads)
-                policy_norm = gradient_norm(policy_grads)
-                self.logger.debug(
-                    "Grad norms: value %.4g, policy %.4g", value_norm, policy_norm
-                )
-
-                # if self.clip_grads:
-                #     value_grads = [
-                #         torch.clamp(grad, -self.grad_clip_value, self.grad_clip_value)
-                #         for grad in value_grads
-                #     ]
-
-                #     self.logger.debug(f"Clipped value grads: {value_grads}")
-
-                #     policy_grads = [
-                #         torch.clamp(grad, -self.grad_clip_value, self.grad_clip_value)
-                #         for grad in policy_grads
-                #     ]
-
-                #     self.logger.debug(f"Clipped policy grads: {policy_grads}")
-
-                if self.clip_grads:
-                    # Clipping for value gradients
-                    if value_norm > self.grad_clip_value:
-                        scaling_factor = self.grad_clip_value / value_norm
-                        value_grads = [
-                            grad * scaling_factor if grad is not None else None
-                            for grad in value_grads
-                        ]
-
-                    # Clipping for policy gradients
-                    if policy_norm > self.grad_clip_value:
-                        scaling_factor = self.grad_clip_value / policy_norm
-                        policy_grads = [
-                            grad * scaling_factor if grad is not None else None
-                            for grad in policy_grads
-                        ]
-
+                # Guarded: the norms would otherwise be computed every step,
+                # even when DEBUG logging is off.
+                if self.logger.isEnabledFor(logging.DEBUG):
                     self.logger.debug(
-                        "Clipped grad norms: value %.4g, policy %.4g",
+                        "Grad norms: value %.4g, policy %.4g",
                         gradient_norm(value_grads),
                         gradient_norm(policy_grads),
                     )
 
+                # Plain SGD updates, as in Sutton & Barto's one-step actor-critic
+                # (Section 13.5). No gradient clipping: the step sizes alone set
+                # the size of each update.
                 with torch.no_grad():
                     for param, grad in zip(
                         self.value_estimator.parameters(), value_grads
