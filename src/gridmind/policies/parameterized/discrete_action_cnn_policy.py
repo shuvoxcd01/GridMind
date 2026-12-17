@@ -45,6 +45,7 @@ class DiscreteActionCNNPolicy(BaseParameterizedPolicy):
             x = x.unsqueeze(0)
 
         x = x.permute(0, 3, 1, 2)  # (N, H, W, C) -> (N, C, H, W)
+        x = x / 255.0  # Scale raw 0-255 pixel values to [0, 1]
 
         x = F.relu(self.conv1(x))
         x = F.relu(self.conv2(x))
