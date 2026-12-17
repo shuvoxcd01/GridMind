@@ -3,6 +3,10 @@ from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
 )
 import gymnasium as gym
 from gridmind.algorithms import ReinforceWithBaseline
+import logging
+
+logging.basicConfig(level=logging.INFO)
+
 env = gym.make("CartPole-v1")
 
 eval_env = gym.make("CartPole-v1", render_mode="rgb_array")

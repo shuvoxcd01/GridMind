@@ -6,8 +6,6 @@ import gymnasium as gym
 from gym.spaces import Box
 import numpy as np
 
-logging.basicConfig(level=logging.INFO)
-
 
 class FrozenLakeEnvWrapper(BaseGymWrapper):
     def __init__(

@@ -1,4 +1,3 @@
-import logging
 import numbers
 import random
 from typing import Callable, Optional
@@ -12,8 +11,6 @@ import torch
 from tqdm import trange
 from gridmind.policies.parameterized.actor_critic_policy import ActorCriticPolicy
 import torch.nn as nn
-
-logging.basicConfig(level=logging.DEBUG)
 
 
 class PPO(BaseLearningAlgorithm):
