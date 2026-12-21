@@ -205,6 +205,24 @@ class DeepQLearning(BaseFunctionApproximationBasedLearingAlgorithm):
 
         return policy
 
+    def set_policy(self, policy, **kwargs):
+        if not isinstance(policy, QNetworkDerivedEpsilonGreedyPolicy):
+            raise TypeError(
+                f"{self.name}.set_policy() expects a "
+                f"QNetworkDerivedEpsilonGreedyPolicy, got {type(policy).__name__}"
+            )
+
+        # DQN keeps no policy object of its own: _get_policy() wraps q_online on
+        # demand, so setting a policy means adopting its Q-network.
+        self.q_online = policy.get_network().to(self.device)
+
+        self.q_target = deepcopy(self.q_online)
+        self.q_target.eval()
+
+        # The optimizer holds references to the old network's parameters,
+        # so it has to be rebuilt for the new one.
+        self.optimizer = torch.optim.Adam(self.q_online.parameters(), lr=self.step_size)
+
     def save_network(
         self,
         path: Optional[str] = None,
