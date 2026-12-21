@@ -100,7 +100,7 @@ class ReinforceWithBaseline(BaseLearningAlgorithm):
         return self.policy
 
     def set_policy(self, policy, **kwargs):
-        raise NotImplementedError
+        self.policy = policy
 
     def _train_steps(self, num_steps: int, prediction_only: bool, *args, **kwargs):
         raise NotImplementedError()
