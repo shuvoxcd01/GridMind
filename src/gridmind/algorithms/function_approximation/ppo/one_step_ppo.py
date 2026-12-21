@@ -2,9 +2,6 @@ import numbers
 import random
 from typing import Callable, Optional
 from gridmind.algorithms.base_learning_algorithm import BaseLearningAlgorithm
-from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
-    BasicPerformanceEvaluator,
-)
 from gymnasium import Env
 import torch
 from tqdm import trange

@@ -1,7 +1,6 @@
 from copy import deepcopy
 import multiprocessing
 import numbers
-import random
 from typing import Callable, List, Optional
 
 
@@ -18,7 +17,6 @@ from gymnasium import Env
 import torch
 from tqdm import trange
 import numpy as np
-import gymnasium as gym
 
 
 class NeuroEvolution(BaseEvoRLAlgorithm):

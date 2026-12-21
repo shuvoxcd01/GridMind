@@ -114,7 +114,7 @@ class OneStepActorCritic(BaseLearningAlgorithm):
             observation, info = self.env.reset()
             observation = self._preprocess(observation)
 
-            I = 1.0
+            I = 1.0  # noqa: E741 (Sutton & Barto notation)
 
             done = False
 
@@ -175,4 +175,4 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                 observation = next_observation
                 done = terminated or truncated
 
-                I *= self.discount_factor
+                I *= self.discount_factor  # noqa: E741

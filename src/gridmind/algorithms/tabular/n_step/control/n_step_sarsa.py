@@ -79,7 +79,7 @@ class NStepSARSA(BaseLearningAlgorithm):
         raise NotImplementedError()
 
     def _train_episodes(self, num_episodes: int, prediction_only: bool = False):
-        if prediction_only == True:
+        if prediction_only:
             raise Exception("This is a control only implementation.")
 
         trajectory = Trajectory()

@@ -134,8 +134,6 @@ class VideoUtil:
             logger = logging.getLogger(__name__)
 
         try:
-            import torch
-            import torchvision
             from torchvision.io import read_video
             import gc
         except ImportError:

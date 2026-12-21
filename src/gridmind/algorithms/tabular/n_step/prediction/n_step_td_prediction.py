@@ -52,7 +52,7 @@ class NStepTDPrediction(BaseLearningAlgorithm):
         raise NotImplementedError()
 
     def _train_episodes(self, num_episodes: int, prediction_only: bool = True):
-        if prediction_only == False:
+        if not prediction_only:
             raise Exception("This is a prediction/evaluation only implementation.")
 
         trajectory = Trajectory()

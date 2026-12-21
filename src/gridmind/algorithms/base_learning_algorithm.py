@@ -138,9 +138,10 @@ class BaseLearningAlgorithm(ABC):
                 force_functional_interface=force_functional_interface
             )
 
-        state_value_fn = lambda s: self._get_state_value_fn(
-            force_functional_interface=True
-        )(self._preprocess(s))
+        def state_value_fn(s):
+            return self._get_state_value_fn(force_functional_interface=True)(
+                self._preprocess(s)
+            )
 
         return state_value_fn
 
@@ -152,9 +153,10 @@ class BaseLearningAlgorithm(ABC):
                 force_functional_interface=force_functional_interface
             )
 
-        state_action_value_fn = lambda s, a: self._get_state_action_value_fn(
-            force_functional_interface=True
-        )(self._preprocess(s), a)
+        def state_action_value_fn(s, a):
+            return self._get_state_action_value_fn(force_functional_interface=True)(
+                self._preprocess(s), a
+            )
 
         return state_action_value_fn
 

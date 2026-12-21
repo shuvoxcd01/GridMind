@@ -16,13 +16,6 @@ from gridmind.algorithms.function_approximation.monte_carlo.control.reinforce_wi
     ReinforceWithBaseline,
 )
 
-ProximalPolicyOptimization = PPO
-ActorCritic = OneStepActorCritic
-SARSA = SemiGradientSARSA = EpisodicSemiGradientSARSA
-DQL = DeepQLearning
-Reinforce = Reinforce
-ReinforceWithBaseline = ReinforceWithBaseline
-
 # Tabular algorithms
 from gridmind.algorithms.tabular.temporal_difference.control.q_learning import (
     QLearning as QLearningTabular,
@@ -41,8 +34,6 @@ from gridmind.algorithms.tabular.monte_carlo.monte_carlo_exploring_start import 
     MonteCarloES as MCES,
 )
 
-MCESTabular = MCES
-
 # Evolutionary algorithms
 from gridmind.algorithms.evolutionary_rl.neuroevolution.neuroevolution import (
     NeuroEvolution,
@@ -50,6 +41,14 @@ from gridmind.algorithms.evolutionary_rl.neuroevolution.neuroevolution import (
 
 
 # Expose to external users of gridmind.algorithms
+# Aliases
+ProximalPolicyOptimization = PPO
+ActorCritic = OneStepActorCritic
+SARSA = SemiGradientSARSA = EpisodicSemiGradientSARSA
+DQL = DeepQLearning
+
+MCESTabular = MCES
+
 __all__ = [
     "ProximalPolicyOptimization",
     "ActorCritic",

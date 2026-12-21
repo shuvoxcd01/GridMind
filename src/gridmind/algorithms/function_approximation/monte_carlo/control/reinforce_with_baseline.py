@@ -7,9 +7,6 @@ from gridmind.policies.parameterized.discrete_action_mlp_policy import (
 from gridmind.utils.algorithm_util.episode_collector import collect_episode
 from gridmind.utils.algorithm_util.gradient_util import gradient_norm
 from gridmind.utils.algorithm_util.trajectory import Trajectory
-from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
-    BasicPerformanceEvaluator,
-)
 from gridmind.value_estimators.state_value_estimators.nn_value_estimator_multilayer import (
     NNValueEstimatorMultilayer,
 )
