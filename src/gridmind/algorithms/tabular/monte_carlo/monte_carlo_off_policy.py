@@ -117,13 +117,21 @@ class MonteCarloOffPolicy(BaseLearningAlgorithm):
 
         return lambda s, a: self.q_values[s][a]
 
-    def set_policy(self, policy: BasePolicy, _type: str):
-        assert _type.lower() in [
-            "target",
-            "behavior",
-        ], f"For {self.name} '_type' must be either 'target' or 'behavior'"
+    def set_policy(self, policy: BasePolicy, **kwargs):
+        _type = kwargs.pop("_type", "target")
+        if kwargs:
+            raise TypeError(
+                f"{self.name}.set_policy() got unexpected keyword argument(s): "
+                f"{', '.join(kwargs)}"
+            )
+        if _type is None:
+            _type = "target"
 
         if _type.lower() == "target":
             self.target_policy = policy
-        else:
+        elif _type.lower() == "behavior":
             self.behavior_policy = policy
+        else:
+            raise ValueError(
+                f"For {self.name} '_type' must be either 'target' or 'behavior', got {_type!r}"
+            )
