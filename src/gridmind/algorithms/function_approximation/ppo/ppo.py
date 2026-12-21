@@ -90,7 +90,18 @@ class PPO(BaseLearningAlgorithm):
         return self.policy
 
     def set_policy(self, policy, **kwargs):
-        raise NotImplementedError
+        if not isinstance(policy, ActorCriticPolicy):
+            raise TypeError(
+                f"{self.name}.set_policy() expects an ActorCriticPolicy, "
+                f"got {type(policy).__name__}"
+            )
+
+        self.policy = policy
+        # The optimizer holds references to the old policy's parameters,
+        # so it has to be rebuilt for the new one.
+        self.optimizer = torch.optim.Adam(
+            self.policy.parameters(), lr=self.policy_step_size
+        )
 
     @staticmethod
     def _create_minibatches_generator(data, batch_size):
