@@ -282,8 +282,12 @@ class BaseLearningAlgorithm(ABC):
         num_trained = 0
 
         for epoch_size in tqdm(self._epoch_sizes(num_iter)):
+            policy_prev = None
             if self.stop_on_divergence:
-                policy_prev = self.get_policy_cloned()
+                try:
+                    policy_prev = self.get_policy_cloned()
+                except NotImplementedError:
+                    pass  # No policy to restore; training still stops on divergence.
 
             training_fn(epoch_size, prediction_only, *args, **kwargs)
             num_trained += epoch_size
@@ -304,7 +308,7 @@ class BaseLearningAlgorithm(ABC):
                 self._report_all_metrics()
                 if self.stop_on_divergence:
                     self.logger.warning("Stopping training due to divergence.")
-                    self.set_policy(policy_prev)
+                    self._restore_policy(policy_prev)
                     break
 
         if save_policy:
@@ -313,6 +317,22 @@ class BaseLearningAlgorithm(ABC):
             if get_save_dir() is not None:
                 saved_policy_dir = os.path.join(get_save_dir(), env_name)
                 self.save_policy(saved_policy_dir)
+
+    def _restore_policy(self, policy_prev):
+        """Roll back to the policy from before the diverged epoch, if possible."""
+        if policy_prev is not None:
+            try:
+                self.set_policy(policy_prev)
+                self.logger.warning(
+                    "Restored the policy from before the diverged epoch."
+                )
+                return
+            except NotImplementedError:
+                pass
+
+        self.logger.warning(
+            f"{self.name} cannot restore its policy; keeping the diverged one."
+        )
 
     def _report_all_metrics(self):
         try:
