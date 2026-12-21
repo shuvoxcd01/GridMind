@@ -57,9 +57,7 @@ class OneStepPPO(BaseLearningAlgorithm):
                 observation_shape=observation_shape, num_actions=num_actions
             )
         )
-        self.optimizer = torch.optim.Adam(
-            self.policy.parameters(), lr=self.step_size
-        )
+        self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=self.step_size)
         self.entropy_coefficient = entropy_coefficient
 
     def _determine_observation_shape(self):
@@ -99,9 +97,7 @@ class OneStepPPO(BaseLearningAlgorithm):
         self.policy = policy
         # The optimizer holds references to the old policy's parameters,
         # so it has to be rebuilt for the new one.
-        self.optimizer = torch.optim.Adam(
-            self.policy.parameters(), lr=self.step_size
-        )
+        self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=self.step_size)
 
     @staticmethod
     def _create_minibatches_generator(data, batch_size):
@@ -160,7 +156,9 @@ class OneStepPPO(BaseLearningAlgorithm):
 
             # Normalize advantages (1-step TD errors) for training stability.
             deltas_tensor = torch.stack(deltas)
-            deltas_tensor = (deltas_tensor - deltas_tensor.mean()) / (deltas_tensor.std() + 1e-8)
+            deltas_tensor = (deltas_tensor - deltas_tensor.mean()) / (
+                deltas_tensor.std() + 1e-8
+            )
             deltas = list(deltas_tensor)
 
             for epoch in range(self.num_epochs):

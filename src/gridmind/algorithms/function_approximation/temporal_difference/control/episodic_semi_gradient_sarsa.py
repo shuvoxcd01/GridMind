@@ -131,7 +131,9 @@ class EpisodicSemiGradientSARSA(BaseLearningAlgorithm):
 
                 if not terminated:
                     with torch.no_grad():
-                        next_q = self.action_value_estimator(next_observation)[next_action].item()
+                        next_q = self.action_value_estimator(next_observation)[
+                            next_action
+                        ].item()
                     target_action_value = reward + self.discount_factor * next_q
                 else:
                     target_action_value = reward

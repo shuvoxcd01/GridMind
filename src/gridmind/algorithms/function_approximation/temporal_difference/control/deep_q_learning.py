@@ -53,7 +53,9 @@ class DeepQLearning(BaseFunctionApproximationBasedLearingAlgorithm):
         self.replay_buffer = SimpleReplayBuffer(capacity=replay_buffer_capacity)
         self._current_step = 0
         env_name = self.env.spec.id if self.env.spec is not None else "unknown"
-        _base_save_dir = get_save_dir() if get_save_dir() is not None else "saved_models"
+        _base_save_dir = (
+            get_save_dir() if get_save_dir() is not None else "saved_models"
+        )
         self.default_save_dir = os.path.join(
             _base_save_dir,
             env_name,

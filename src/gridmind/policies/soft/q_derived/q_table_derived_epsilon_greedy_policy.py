@@ -71,7 +71,6 @@ class QTableDerivedEpsilonGreedyPolicy(BaseQDerivedSoftPolicy):
         if decayed_epsilon >= self.epsilon_min:
             self.set_epsilon(value=decayed_epsilon)
 
-
     def get_q_values(self, state, action_mask=None):
         q_values = self.Q[state]
 

@@ -33,4 +33,3 @@ def test_normalized_observation_wrapper_reset_passes_seed():
 
     np.testing.assert_array_equal(a, b)
     assert not np.array_equal(a, c)
-

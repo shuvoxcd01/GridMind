@@ -80,9 +80,7 @@ class RecordingWriter:
 def _make(epoch_eval_interval=None, evaluate=True):
     algorithm = CountingAlgorithm()
     if evaluate:
-        algorithm.register_performance_evaluator(
-            ConstantEvaluator(epoch_eval_interval)
-        )
+        algorithm.register_performance_evaluator(ConstantEvaluator(epoch_eval_interval))
     return algorithm
 
 

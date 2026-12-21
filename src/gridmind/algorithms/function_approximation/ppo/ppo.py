@@ -148,9 +148,7 @@ class PPO(BaseLearningAlgorithm):
                         next_state_value = (
                             self.policy.get_value(next_observation)
                             if not terminated
-                            else torch.tensor(
-                                [0.0], device=next_observation.device
-                            )
+                            else torch.tensor([0.0], device=next_observation.device)
                         )
 
                         observations.append(observation)
@@ -247,7 +245,7 @@ class PPO(BaseLearningAlgorithm):
                         + self.entropy_coefficient * entropy_bonus
                     )
                     total_loss = -total_objective
-                    
+
                     self.optimizer.zero_grad()
                     total_loss.backward()
                     if self.clip_grads:

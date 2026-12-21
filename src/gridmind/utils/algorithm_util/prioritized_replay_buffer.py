@@ -217,7 +217,14 @@ class PrioritizedReplayBuffer(SimpleReplayBuffer):
             priority = self._get_priority(td_error)
             self.max_priority = max(self.max_priority, priority)
 
-        self.buffer[data_idx] = (state, action, reward, next_state, terminated, truncated)
+        self.buffer[data_idx] = (
+            state,
+            action,
+            reward,
+            next_state,
+            terminated,
+            truncated,
+        )
         self._write_idx = (self._write_idx + 1) % self.capacity
         self._size = min(self._size + 1, self.capacity)
 

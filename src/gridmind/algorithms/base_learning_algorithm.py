@@ -61,7 +61,9 @@ class BaseLearningAlgorithm(ABC):
         use_async_writer: bool = False,
     ):
         from torch.utils.tensorboard import SummaryWriter
-        from gridmind.utils.logtools.async_tensorboard_logger import AsyncTensorboardLogger
+        from gridmind.utils.logtools.async_tensorboard_logger import (
+            AsyncTensorboardLogger,
+        )
 
         summary_dir = summary_dir if summary_dir is not None else get_save_dir()
 

@@ -34,9 +34,7 @@ class RandomPolicy(BasePolicy):
         import numpy as np
 
         uniform_prob = 1.0 / self.num_actions
-        action_probs_list = [
-            [uniform_prob] * self.num_actions for _ in states
-        ]
+        action_probs_list = [[uniform_prob] * self.num_actions for _ in states]
         return np.array(action_probs_list).squeeze()
 
     def update(self, state, action):
