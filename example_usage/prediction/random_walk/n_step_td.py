@@ -3,7 +3,7 @@ from gridmind.algorithms.tabular.n_step.prediction.n_step_td_prediction import (
 )
 from gridmind.policies.random_policy import RandomPolicy
 from gridmind.utils.vis_util import plot_state_values
-import random_walk_env
+import random_walk_env  # noqa: F401 (registers gymnasium environments)
 import gymnasium as gym
 
 

@@ -1,5 +1,5 @@
 from gridmind.algorithms.tabular.temporal_difference.control.sarsa import SARSA
-import rl_worlds
+import rl_worlds  # noqa: F401 (registers gymnasium environments)
 import gymnasium as gym
 
 env = gym.make("rl_worlds/WindyGridWorld-v0")

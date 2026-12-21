@@ -27,7 +27,11 @@ normalizer = MinMaxNormalizer(
 )
 multi_hot_encoder = MultiHotEncoder(num_categories=num_tilings**4)
 tile_encoder = TileCoding(ihtORsize=num_tilings**4, numtilings=num_tilings)
-feature_constructor = lambda x: multi_hot_encoder(tile_encoder(normalizer(x)))
+
+
+def feature_constructor(x):
+    return multi_hot_encoder(tile_encoder(normalizer(x)))
+
 
 observation, _ = env.reset()
 

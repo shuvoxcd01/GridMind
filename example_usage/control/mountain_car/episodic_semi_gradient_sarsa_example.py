@@ -12,7 +12,10 @@ env = gym.make("MountainCar-v0")
 num_tilings = 7
 multi_hot_encoder = MultiHotEncoder(num_categories=num_tilings**4)
 tile_encoder = TileCoding(ihtORsize=num_tilings**4, numtilings=num_tilings)
-feature_constructor = lambda x: multi_hot_encoder(tile_encoder(x))
+
+
+def feature_constructor(x):
+    return multi_hot_encoder(tile_encoder(x))
 
 
 agent = EpisodicSemiGradientSARSA(

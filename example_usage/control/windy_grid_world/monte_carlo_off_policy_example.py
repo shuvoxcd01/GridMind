@@ -1,7 +1,7 @@
 from gridmind.algorithms.tabular.monte_carlo.monte_carlo_off_policy import (
     MonteCarloOffPolicy,
 )
-import rl_worlds
+import rl_worlds  # noqa: F401 (registers gymnasium environments)
 import gymnasium as gym
 
 env = gym.make("rl_worlds/GridWorld-v0")
