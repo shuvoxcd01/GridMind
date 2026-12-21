@@ -42,3 +42,6 @@ repos:
     rev: v2.7.3
     hooks:
       - id: pip-audit
+        # Audit this project's dependencies (pyproject.toml), not the hook's
+        # own environment.
+        args: ["."]
