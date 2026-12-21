@@ -33,8 +33,10 @@ def update_citation_version(citation_path, new_version):
             content = f.read()
 
         # Replace version in CITATION.cff
+        # Anchor to the start of a line so "cff-version" (the CFF schema
+        # version) is left alone.
         updated_content = re.sub(
-            r"version:\s*[^\n]+", f"version: {new_version}", content
+            r"^version:\s*[^\n]+", f"version: {new_version}", content, flags=re.M
         )
 
         # Check if version was actually updated
