@@ -49,9 +49,10 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install package with test dependencies
         # torch is imported by core modules; use the CPU-only wheels to keep the install small.
+        # gymnasium[classic-control] brings pygame, needed to render CartPole in test_actor_critic.
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[fun_app]" pytest \
+          python -m pip install -e ".[fun_app]" pytest "gymnasium[classic-control]==1.0.0" \
             --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Run tests
         run: python -m pytest -q
