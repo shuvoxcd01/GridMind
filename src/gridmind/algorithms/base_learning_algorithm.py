@@ -3,7 +3,7 @@ import copy
 import os
 import time
 from typing import Callable, Optional
-import dill
+import dill  # nosec B403: used to save and load policies
 from gridmind.policies.base_policy import BasePolicy
 import logging
 from gridmind.config import get_save_dir
@@ -379,7 +379,12 @@ class BaseLearningAlgorithm(ABC):
 
     @staticmethod
     def load_policy(saved_policy_path: str):
+        """Load a policy saved by ``save_policy``.
+
+        This unpickles the file with dill, which can run arbitrary code:
+        only load files you trust.
+        """
         with open(saved_policy_path, "rb") as file:
-            policy = dill.loads(file.read())
+            policy = dill.loads(file.read())  # nosec B301: trusted, user-saved file
 
         return policy

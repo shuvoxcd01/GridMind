@@ -30,6 +30,8 @@ repos:
     rev: 1.7.9
     hooks:
       - id: bandit
+        # B101 (assert) and B311 (random) are expected in an RL library and its tests.
+        args: ["--skip", "B101,B311"]
 
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
