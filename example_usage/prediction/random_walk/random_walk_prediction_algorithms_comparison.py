@@ -17,7 +17,7 @@ from gridmind.feature_construction.one_hot import OneHotEncoder
 from gridmind.policies.random_policy import RandomPolicy
 import gymnasium as gym
 import torch
-import rl_worlds
+import rl_worlds  # noqa: F401 (registers gymnasium environments)
 
 env = gym.make("rl_worlds/RandomWalk-v0", use_numeric_state_representation=True)
 policy = RandomPolicy(num_actions=env.action_space.n)

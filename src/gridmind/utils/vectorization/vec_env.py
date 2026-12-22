@@ -15,17 +15,23 @@ def make_env(
         run_name = f"{gym_id}__{seed}__{int(time.time())}"
 
     def _make_env():
-        env = gym.make(gym_id)
+        record_video = capture_video and idx == 0
+        # RecordVideo needs frames, so the env must render to an array.
+        env = gym.make(gym_id, render_mode="rgb_array" if record_video else None)
+
+        # Gymnasium seeds an env through reset; Env.seed() no longer exists.
+        # Done before wrapping, so this reset is neither recorded as a video
+        # nor counted as an episode. Later resets without a seed continue
+        # from the seeded RNG.
+        env.reset(seed=seed)
+        env.action_space.seed(seed)
+        env.observation_space.seed(seed)
+
         if record_episode_stat:
             env = gym.wrappers.RecordEpisodeStatistics(env)
 
-        if capture_video:
-            if idx == 0:
-                env = gym.wrappers.RecordVideo(env, f"videos/{run_name}")
-
-        env.seed(seed)
-        env.action_space.seed(seed)
-        env.observation_space.seed(seed)
+        if record_video:
+            env = gym.wrappers.RecordVideo(env, f"videos/{run_name}")
 
         return env
 

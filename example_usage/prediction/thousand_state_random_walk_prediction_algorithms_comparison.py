@@ -14,7 +14,7 @@ from gridmind.feature_construction.one_hot import OneHotEncoder
 from gridmind.feature_construction.state_aggregation import SimpleStateAggregator
 from gridmind.policies.random_policy import RandomPolicy
 from gridmind.utils.vis_util import plot_state_values
-import rl_worlds
+import rl_worlds  # noqa: F401 (registers gymnasium environments)
 import gymnasium as gym
 import torch
 
@@ -30,7 +30,11 @@ V = true_value_predictor._get_state_value_fn(force_functional_interface=False)
 
 simple_aggregator = SimpleStateAggregator(span=100)
 one_hot_feature_constructor = OneHotEncoder(num_classes=10)
-aggregator = lambda s: one_hot_feature_constructor(simple_aggregator(s))
+
+
+def aggregator(s):
+    return one_hot_feature_constructor(simple_aggregator(s))
+
 
 gradient_mc_value_estimator = NNValueEstimatorLinear(observation_shape=(10,))
 semi_grad_td_estimator = NNValueEstimatorLinear(observation_shape=(10,))

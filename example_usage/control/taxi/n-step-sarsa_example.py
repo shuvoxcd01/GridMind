@@ -1,7 +1,4 @@
 from gridmind.algorithms.tabular.n_step.control.n_step_sarsa import NStepSARSA
-from gridmind.utils.divergence.avg_return_based_divergence_detector import (
-    AvgReturnBasedDivergenceDetector,
-)
 from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
     BasicPerformanceEvaluator,
 )

@@ -27,7 +27,7 @@ class NStepSARSA(BaseLearningAlgorithm):
         q_initializer: str = "zero",
         epsilon_decay: bool = False,
         summary_dir: Optional[str] = None,
-        write_summary: bool = True,
+        write_summary: bool = False,
     ) -> None:
         super().__init__(
             "N-Step-SARSA",
@@ -79,7 +79,7 @@ class NStepSARSA(BaseLearningAlgorithm):
         raise NotImplementedError()
 
     def _train_episodes(self, num_episodes: int, prediction_only: bool = False):
-        if prediction_only == True:
+        if prediction_only:
             raise Exception("This is a control only implementation.")
 
         trajectory = Trajectory()

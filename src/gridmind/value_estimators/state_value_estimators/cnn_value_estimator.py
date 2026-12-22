@@ -27,37 +27,31 @@ class CNNValueEstimator(nn.Module):
 
     def _get_conv_output_size(self, x):
         """Helper function to compute the size of the flattened output after convolutions."""
+        x = x.permute(0, 3, 1, 2)  # (N, H, W, C) -> (N, C, H, W), same as forward()
         x = self.conv1(x)
         x = self.conv2(x)
         x = self.conv3(x)
-        return x.view(1, -1).size(1)
+        # reshape, not view: the permuted input makes the conv output non-contiguous
+        return x.reshape(1, -1).size(1)
 
     def forward(self, x):
-        x = x.permute(0, 3, 1, 2)
+        # Accept a single (H, W, C) state as well as an (N, H, W, C) batch.
+        is_single_state = x.ndim == 3
+        if is_single_state:
+            x = x.unsqueeze(0)
+
+        x = x.permute(0, 3, 1, 2)  # (N, H, W, C) -> (N, C, H, W)
+        x = x / 255.0  # Scale raw 0-255 pixel values to [0, 1]
 
         x = F.relu(self.conv1(x))
         x = F.relu(self.conv2(x))
         x = F.relu(self.conv3(x))
-        x = x.view(x.size(0), -1)  # Flatten
+        x = x.reshape(x.size(0), -1)  # Flatten
         x = F.relu(self.fc1(x))
+        value = self.fc2(x)
 
-        return self.fc2(x)
-
-    def get_action(self, state):
-        action_probs = self.forward(state)
-
-        action_probs = F.softmax(action_probs, dim=-1)
-
-        action = torch.multinomial(action_probs, num_samples=1).detach().cpu().item()
-
-        return action
-
-    def get_action_prob(self, state, action):
-        action_probs = self.forward(state)
-
-        action_probs = F.softmax(action_probs, dim=-1)
-
-        return action_probs[action]
+        # A single state gives shape (1,), like NNValueEstimatorMultilayer.
+        return value.squeeze(0) if is_single_state else value
 
     def update(self, state, action, value):
         pass

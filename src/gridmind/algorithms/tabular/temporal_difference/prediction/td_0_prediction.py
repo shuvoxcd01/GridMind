@@ -18,7 +18,7 @@ class TD0Prediction(BaseLearningAlgorithm):
         step_size: float = 0.1,
         discount_factor: float = 0.9,
         summary_dir: Optional[str] = None,
-        write_summary: bool = True,
+        write_summary: bool = False,
     ) -> None:
         super().__init__(
             name="TD-0-Prediction",
@@ -49,7 +49,7 @@ class TD0Prediction(BaseLearningAlgorithm):
         raise NotImplementedError()
 
     def _train_episodes(self, num_episodes: int, prediction_only: bool = True):
-        if prediction_only == False:
+        if not prediction_only:
             raise Exception("This is a prediction/evaluation only implementation.")
 
         for i in range(num_episodes):

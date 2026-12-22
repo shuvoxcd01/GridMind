@@ -3,10 +3,8 @@ from typing import Optional
 from gridmind.feature_construction.one_hot import OneHotEncoder
 from gridmind.wrappers.env_wrappers.base_gym_wrapper import BaseGymWrapper
 import gymnasium as gym
-from gym.spaces import Box
+from gymnasium.spaces import Box
 import numpy as np
-
-logging.basicConfig(level=logging.INFO)
 
 
 class FrozenLakeEnvWrapper(BaseGymWrapper):
@@ -106,9 +104,9 @@ class FrozenLakeEnvWrapper(BaseGymWrapper):
 
         return observation_encoded, reward, terminated, truncated, info
 
-    def reset(self):
+    def reset(self, *, seed=None, options=None):
         self.num_steps = 0
-        observation, info = self.env.reset()
+        observation, info = self.env.reset(seed=seed, options=options)
 
         observation_encoded = self.encoder(observation).astype(float)
 
@@ -121,25 +119,3 @@ class FrozenLakeEnvWrapper(BaseGymWrapper):
             ).astype(float)
 
         return observation_encoded, info
-
-
-if __name__ == "__main__":
-    env = FrozenLakeEnvWrapper(render_mode="human")
-
-    observation = env.reset()
-    done = False
-
-    while not done:
-        env.render()
-        action = env.action_space.sample()
-        (
-            observation,
-            reward,
-            terminated,
-            truncated,
-            _,
-        ) = env.step(action)
-        done = terminated or truncated
-        print(f"Observation: {observation}, Reward: {reward}, Done: {done}")
-
-    env.close()

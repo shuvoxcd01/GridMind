@@ -30,6 +30,8 @@ repos:
     rev: 1.7.9
     hooks:
       - id: bandit
+        # B101 (assert) and B311 (random) are expected in an RL library and its tests.
+        args: ["--skip", "B101,B311"]
 
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0
@@ -40,3 +42,10 @@ repos:
     rev: v2.7.3
     hooks:
       - id: pip-audit
+        # Audit this project's dependencies (pyproject.toml), not the hook's
+        # own environment.
+        # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath division/modulo crash, no
+        # patched release yet (fix merged upstream in Pillow PR #10641).
+        # Pillow comes in via matplotlib and GridMind does not use ImageMath.
+        # Remove this ignore once a fixed Pillow is released.
+        args: [".", "--ignore-vuln", "GHSA-rr9w-vmjp-9cg9"]

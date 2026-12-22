@@ -3,11 +3,12 @@ import copy
 import os
 import time
 from typing import Callable, Optional
-import dill
+import dill  # nosec B403: used to save and load policies
 from gridmind.policies.base_policy import BasePolicy
 import logging
+from gridmind.config import get_save_dir
 from gridmind.utils.divergence.base_divergence_detector import BaseDivergenceDetector
-from gridmind.utils.logtools.async_tensorboard_logger import AsyncTensorboardLogger
+from gridmind.utils.logtools.null_logger import NullWriter
 from gridmind.utils.performance_evaluation.base_performance_evaluator import (
     BasePerformanceEvaluator,
 )
@@ -15,13 +16,7 @@ from gridmind.wrappers.policy_wrappers.preprocessed_observation_policy_wrapper i
     PreprocessedObservationPolicyWrapper,
 )
 from gymnasium import Env
-from tqdm import trange
-from torch.utils.tensorboard import SummaryWriter
-
-try:
-    from data import SAVE_DATA_DIR
-except ImportError:
-    SAVE_DATA_DIR = None
+from tqdm import tqdm
 
 
 class BaseLearningAlgorithm(ABC):
@@ -30,7 +25,7 @@ class BaseLearningAlgorithm(ABC):
         name: str,
         env: Optional[Env] = None,
         summary_dir: Optional[str] = None,
-        write_summary: bool = True,
+        write_summary: bool = False,
     ) -> None:
         self.name = name
         self.logger = logging.getLogger(self.__class__.__name__)
@@ -48,12 +43,14 @@ class BaseLearningAlgorithm(ABC):
         self.monitor_divergence = False
         self.stop_on_divergence = False
 
+        self.summary_writer = NullWriter()
         self.write_summary = write_summary
         if self.write_summary:
-            assert (
-                summary_dir is not None or SAVE_DATA_DIR is not None
-            ), "Please specify summary_dir"
-
+            if summary_dir is None and get_save_dir() is None:
+                raise ValueError(
+                    "write_summary=True requires either summary_dir or "
+                    "gridmind.config.set_save_dir() to be set."
+                )
             self._initialize_summary_writer(summary_dir, env_name)
 
     def _initialize_summary_writer(
@@ -63,7 +60,12 @@ class BaseLearningAlgorithm(ABC):
         extra_info: str = "",
         use_async_writer: bool = False,
     ):
-        summary_dir = summary_dir if summary_dir is not None else SAVE_DATA_DIR
+        from torch.utils.tensorboard import SummaryWriter
+        from gridmind.utils.logtools.async_tensorboard_logger import (
+            AsyncTensorboardLogger,
+        )
+
+        summary_dir = summary_dir if summary_dir is not None else get_save_dir()
 
         log_dir = os.path.join(
             summary_dir,
@@ -136,9 +138,10 @@ class BaseLearningAlgorithm(ABC):
                 force_functional_interface=force_functional_interface
             )
 
-        state_value_fn = lambda s: self._get_state_value_fn(
-            force_functional_interface=True
-        )(self._preprocess(s))
+        def state_value_fn(s):
+            return self._get_state_value_fn(force_functional_interface=True)(
+                self._preprocess(s)
+            )
 
         return state_value_fn
 
@@ -150,9 +153,10 @@ class BaseLearningAlgorithm(ABC):
                 force_functional_interface=force_functional_interface
             )
 
-        state_action_value_fn = lambda s, a: self._get_state_action_value_fn(
-            force_functional_interface=True
-        )(self._preprocess(s), a)
+        def state_action_value_fn(s, a):
+            return self._get_state_action_value_fn(force_functional_interface=True)(
+                self._preprocess(s), a
+            )
 
         return state_action_value_fn
 
@@ -246,6 +250,30 @@ class BaseLearningAlgorithm(ABC):
             **kwargs,
         )
 
+    def _epoch_sizes(self, num_iter: int) -> list[int]:
+        """Split num_iter episodes (or steps) into training epochs.
+
+        Without an evaluator or divergence detector, training runs as one
+        epoch. Otherwise each epoch is epoch_eval_interval long (default:
+        a tenth of the run), clamped to [1, num_iter], and any remainder
+        becomes a shorter final epoch, so exactly num_iter are trained.
+        The default is computed per call and not stored, so it doesn't
+        carry over to a later run of a different length.
+        """
+        if num_iter <= 0:
+            return []
+
+        if not (self.perform_evaluation or self.monitor_divergence):
+            return [num_iter]
+
+        interval = self.epoch_eval_interval
+        if interval is None:
+            interval = num_iter // 10
+        interval = min(max(interval, 1), num_iter)
+
+        num_full, remainder = divmod(num_iter, interval)
+        return [interval] * num_full + ([remainder] if remainder else [])
+
     def _training_wrapper(
         self,
         num_iter: int,
@@ -255,48 +283,60 @@ class BaseLearningAlgorithm(ABC):
         *args,
         **kwargs,
     ):
-        num_outer_iter = 1
-        num_inner_iter = num_iter
+        num_trained = 0
 
-        if self.perform_evaluation or self.monitor_divergence:
-            if self.epoch_eval_interval is None:
-                self.epoch_eval_interval = num_iter // 10
-            num_outer_iter = num_iter // self.epoch_eval_interval
-            num_inner_iter = self.epoch_eval_interval
-
-        for epoch in trange(num_outer_iter):
+        for epoch_size in tqdm(self._epoch_sizes(num_iter)):
+            policy_prev = None
             if self.stop_on_divergence:
-                policy_prev = self.get_policy_cloned()
+                try:
+                    policy_prev = self.get_policy_cloned()
+                except NotImplementedError:
+                    pass  # No policy to restore; training still stops on divergence.
 
-            training_fn(num_inner_iter, prediction_only, *args, **kwargs)
+            training_fn(epoch_size, prediction_only, *args, **kwargs)
+            num_trained += epoch_size
 
             if self.perform_evaluation:
                 performance_evaluation = (
                     self.performance_evaluator.evaluate_performance()
                 )
                 if performance_evaluation:
-                    steps_count = epoch * num_inner_iter
+                    # Logged against the episodes (or steps) trained so far,
+                    # which includes the epoch just finished.
                     if self.write_summary:
                         for key, value in performance_evaluation.items():
-                            self.summary_writer.add_scalar(key, value, steps_count)
+                            self.summary_writer.add_scalar(key, value, num_trained)
 
             if self.monitor_divergence and self.divergence_detector.detect_divergence():
                 self.logger.warning("Divergence detected.")
                 self._report_all_metrics()
                 if self.stop_on_divergence:
                     self.logger.warning("Stopping training due to divergence.")
-                    self.set_policy(policy_prev)
+                    self._restore_policy(policy_prev)
                     break
 
         if save_policy:
             env_name = self.env.spec.id if self.env.spec is not None else "unknown"
 
-        if save_policy:
-            env_name = self.env.spec.id if self.env.spec is not None else "unknown"
-
-            if SAVE_DATA_DIR is not None:
-                saved_policy_dir = os.path.join(SAVE_DATA_DIR, env_name)
+            if get_save_dir() is not None:
+                saved_policy_dir = os.path.join(get_save_dir(), env_name)
                 self.save_policy(saved_policy_dir)
+
+    def _restore_policy(self, policy_prev):
+        """Roll back to the policy from before the diverged epoch, if possible."""
+        if policy_prev is not None:
+            try:
+                self.set_policy(policy_prev)
+                self.logger.warning(
+                    "Restored the policy from before the diverged epoch."
+                )
+                return
+            except NotImplementedError:
+                pass
+
+        self.logger.warning(
+            f"{self.name} cannot restore its policy; keeping the diverged one."
+        )
 
     def _report_all_metrics(self):
         try:
@@ -314,8 +354,8 @@ class BaseLearningAlgorithm(ABC):
 
         env_name = self.env.spec.id if self.env.spec is not None else "unknown"
 
-        if SAVE_DATA_DIR is not None:
-            saved_policy_dir = os.path.join(SAVE_DATA_DIR, env_name)
+        if get_save_dir() is not None:
+            saved_policy_dir = os.path.join(get_save_dir(), env_name)
             self.save_policy(saved_policy_dir)
 
     def evaluate_policy(self, num_episodes: int):
@@ -339,7 +379,12 @@ class BaseLearningAlgorithm(ABC):
 
     @staticmethod
     def load_policy(saved_policy_path: str):
+        """Load a policy saved by ``save_policy``.
+
+        This unpickles the file with dill, which can run arbitrary code:
+        only load files you trust.
+        """
         with open(saved_policy_path, "rb") as file:
-            policy = dill.loads(file.read())
+            policy = dill.loads(file.read())  # nosec B301: trusted, user-saved file
 
         return policy

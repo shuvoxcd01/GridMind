@@ -4,6 +4,9 @@ from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
 )
 import gymnasium as gym
 from gridmind.algorithms import ProximalPolicyOptimization
+import logging
+
+logging.basicConfig(level=logging.INFO)
 
 env = gym.make("CartPole-v1")
 

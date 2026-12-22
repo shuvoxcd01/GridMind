@@ -88,5 +88,12 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
 
         return density
 
+    def get_all_action_probabilities(self, states):
+        raise NotImplementedError(
+            "A continuous action space has no finite set of action probabilities; "
+            "use get_statistic() for the distribution parameters or "
+            "get_action_prob() for the density of a given action."
+        )
+
     def update(self, state, action, value):
         pass

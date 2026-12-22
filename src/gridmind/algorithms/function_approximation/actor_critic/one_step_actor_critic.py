@@ -1,9 +1,11 @@
+import logging
 import numbers
 from typing import Callable, Optional
 from gridmind.algorithms.base_learning_algorithm import BaseLearningAlgorithm
 from gridmind.policies.parameterized.discrete_action_mlp_policy import (
     DiscreteActionMLPPolicy,
 )
+from gridmind.utils.algorithm_util.gradient_util import gradient_norm
 from gridmind.value_estimators.base_nn_estimator import BaseNNEstimator
 
 from gridmind.value_estimators.state_value_estimators.nn_value_estimator_multilayer import (
@@ -25,10 +27,8 @@ class OneStepActorCritic(BaseLearningAlgorithm):
         value_step_size: float = 0.001,
         discount_factor: float = 1.0,
         feature_constructor: Callable = None,
-        clip_grads: bool = True,
-        grad_clip_value: float = 1.0,
         summary_dir: Optional[str] = None,
-        write_summary: bool = True,
+        write_summary: bool = False,
     ):
         super().__init__(
             "OneStepActorCritic",
@@ -39,8 +39,6 @@ class OneStepActorCritic(BaseLearningAlgorithm):
         self.policy_step_size = policy_step_size
         self.value_step_size = value_step_size
         self.discount_factor = discount_factor
-        self.clip_grads = clip_grads
-        self.grad_clip_value = grad_clip_value
 
         self.feature_constructor = feature_constructor
         observation_shape = (
@@ -116,7 +114,7 @@ class OneStepActorCritic(BaseLearningAlgorithm):
             observation, info = self.env.reset()
             observation = self._preprocess(observation)
 
-            I = 1.0
+            I = 1.0  # noqa: E741 (Sutton & Barto notation)
 
             done = False
 
@@ -129,9 +127,12 @@ class OneStepActorCritic(BaseLearningAlgorithm):
 
                 next_observation = self._preprocess(next_observation)
 
-                next_state_value = (
-                    self.value_estimator(next_observation) if not terminated else 0
-                )
+                with torch.no_grad():
+                    next_state_value = (
+                        self.value_estimator(next_observation)
+                        if not terminated
+                        else torch.tensor(0.0)
+                    )
 
                 cur_state_value = self.value_estimator(observation)
 
@@ -143,62 +144,23 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                     cur_state_value, self.value_estimator.parameters()
                 )
 
-                self.logger.debug(f"Value grads: {value_grads}")
-
                 policy_grads = torch.autograd.grad(
-                    torch.log(self.policy.get_action_prob(observation, action)),
+                    self.policy.get_log_action_prob(observation, action),
                     self.policy.parameters(),
                 )
-                self.logger.debug(f"Policy grads: {policy_grads}")
 
-                # if self.clip_grads:
-                #     value_grads = [
-                #         torch.clamp(grad, -self.grad_clip_value, self.grad_clip_value)
-                #         for grad in value_grads
-                #     ]
-
-                #     self.logger.debug(f"Clipped value grads: {value_grads}")
-
-                #     policy_grads = [
-                #         torch.clamp(grad, -self.grad_clip_value, self.grad_clip_value)
-                #         for grad in policy_grads
-                #     ]
-
-                #     self.logger.debug(f"Clipped policy grads: {policy_grads}")
-
-                if self.clip_grads:
-                    # Clipping for value gradients
-                    value_norm = torch.sqrt(
-                        sum(
-                            grad.norm() ** 2 for grad in value_grads if grad is not None
-                        )
+                # Guarded: the norms would otherwise be computed every step,
+                # even when DEBUG logging is off.
+                if self.logger.isEnabledFor(logging.DEBUG):
+                    self.logger.debug(
+                        "Grad norms: value %.4g, policy %.4g",
+                        gradient_norm(value_grads),
+                        gradient_norm(policy_grads),
                     )
-                    if value_norm > self.grad_clip_value:
-                        scaling_factor = self.grad_clip_value / value_norm
-                        value_grads = [
-                            grad * scaling_factor if grad is not None else None
-                            for grad in value_grads
-                        ]
 
-                    self.logger.debug(f"Clipped value grads: {value_grads}")
-
-                    # Clipping for policy gradients
-                    policy_norm = torch.sqrt(
-                        sum(
-                            grad.norm() ** 2
-                            for grad in policy_grads
-                            if grad is not None
-                        )
-                    )
-                    if policy_norm > self.grad_clip_value:
-                        scaling_factor = self.grad_clip_value / policy_norm
-                        policy_grads = [
-                            grad * scaling_factor if grad is not None else None
-                            for grad in policy_grads
-                        ]
-
-                    self.logger.debug(f"Clipped policy grads: {policy_grads}")
-
+                # Plain SGD updates, as in Sutton & Barto's one-step actor-critic
+                # (Section 13.5). No gradient clipping: the step sizes alone set
+                # the size of each update.
                 with torch.no_grad():
                     for param, grad in zip(
                         self.value_estimator.parameters(), value_grads
@@ -213,4 +175,4 @@ class OneStepActorCritic(BaseLearningAlgorithm):
                 observation = next_observation
                 done = terminated or truncated
 
-                I *= self.discount_factor
+                I *= self.discount_factor  # noqa: E741
