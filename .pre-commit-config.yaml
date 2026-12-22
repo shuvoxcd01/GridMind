@@ -44,4 +44,8 @@ repos:
       - id: pip-audit
         # Audit this project's dependencies (pyproject.toml), not the hook's
         # own environment.
-        args: ["."]
+        # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath division/modulo crash, no
+        # patched release yet (fix merged upstream in Pillow PR #10641).
+        # Pillow comes in via matplotlib and GridMind does not use ImageMath.
+        # Remove this ignore once a fixed Pillow is released.
+        args: [".", "--ignore-vuln", "GHSA-rr9w-vmjp-9cg9"]
