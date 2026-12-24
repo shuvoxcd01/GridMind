@@ -84,6 +84,12 @@ class BaseLearningAlgorithm(ABC):
         )
 
     def register_performance_evaluator(self, evaluator: BasePerformanceEvaluator):
+        """Evaluate (and log) the policy after every epoch.
+
+        Meant to be used instead of a divergence detector, not together with
+        one: a detector runs its own evaluation, so registering both
+        evaluates every epoch twice.
+        """
         self.performance_evaluator = evaluator
 
         if self.performance_evaluator.policy_retriever_fn is None:
@@ -94,11 +100,27 @@ class BaseLearningAlgorithm(ABC):
 
         self.perform_evaluation = True
         self.epoch_eval_interval = evaluator.epoch_eval_interval
+        self._warn_if_evaluator_and_detector()
 
     def register_divergence_detector(self, detector: BaseDivergenceDetector):
+        """Check for divergence after every epoch.
+
+        Meant to be used instead of a performance evaluator, not together
+        with one: the detector runs its own evaluation, so registering both
+        evaluates every epoch twice.
+        """
         self.divergence_detector = detector
         self.monitor_divergence = True
         self.stop_on_divergence = detector.stop_on_divergence
+        self._warn_if_evaluator_and_detector()
+
+    def _warn_if_evaluator_and_detector(self):
+        if self.perform_evaluation and self.monitor_divergence:
+            self.logger.warning(
+                "Both a performance evaluator and a divergence detector are "
+                "registered. They are meant to be used one at a time; with "
+                "both, every epoch is evaluated twice."
+            )
 
     def report_policy(self):
         self.logger.info(f" Reporting policy: \n{self._get_policy()}")
@@ -111,12 +133,6 @@ class BaseLearningAlgorithm(ABC):
 
     def _preprocess(self, observation):
         return observation
-
-    def speculate_divergence(self):
-        if self.current_avg_return is None or self.prev_avg_return is None:
-            return False
-
-        return self.current_avg_return < self.prev_avg_return * 0.5
 
     @abstractmethod
     def _get_state_value_fn(self, force_functional_interface: bool = True):

@@ -122,13 +122,10 @@ class VideoUtil:
             logger: Optional logger for logging messages
 
         Returns:
-            torch.Tensor: Video tensor in format (N, T, C, H, W) where:
-                N = batch size (1)
-                T = number of frames
-                C = channels (3 for RGB)
-                H = height
-                W = width
-            Returns None if video cannot be loaded.
+            torch.Tensor: Video tensor in format (N, T, C, H, W), where N is
+            the batch size (1), T the number of frames, C the channels (3 for
+            RGB), H the height and W the width. Returns None if the video
+            cannot be loaded.
         """
         if logger is None:
             logger = logging.getLogger(__name__)

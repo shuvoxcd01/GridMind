@@ -15,6 +15,9 @@ from gridmind.policies.parameterized.continuous_action_mlp_policy import (
 from gridmind.policies.parameterized.discrete_action_cnn_policy import (
     DiscreteActionCNNPolicy,
 )
+from gridmind.policies.soft.q_derived.q_table_derived_epsilon_greedy_policy import (
+    QTableDerivedEpsilonGreedyPolicy,
+)
 
 NUM_ACTIONS = 6
 ATARI_SHAPE_CHW = (4, 84, 84)
@@ -150,6 +153,30 @@ def test_discrete_cnn_policy_single_state_methods_are_consistent():
         torch.testing.assert_close(log_prob, torch.log(probs[action]))
 
     assert policy.get_action(state) in range(NUM_ACTIONS)
+
+
+# QTableDerivedEpsilonGreedyPolicy
+
+
+def test_epsilon_greedy_policy_masked_actions_get_zero_probability():
+    q_table = {0: np.array([1.0, 2.0, 5.0, 0.0])}
+    policy = QTableDerivedEpsilonGreedyPolicy(q_table, num_actions=4, epsilon=0.4)
+    action_mask = np.array([1, 1, 0, 0])
+
+    probs = policy.get_all_action_probabilities([0], action_mask=action_mask)
+
+    # Action 2 has the highest Q value but is masked, so action 1 is greedy.
+    np.testing.assert_allclose(probs, [0.2, 0.8, 0.0, 0.0])
+    assert probs.sum() == pytest.approx(1.0)
+
+
+def test_epsilon_greedy_policy_unmasked_probabilities():
+    q_table = {0: np.array([1.0, 2.0, 5.0, 0.0])}
+    policy = QTableDerivedEpsilonGreedyPolicy(q_table, num_actions=4, epsilon=0.4)
+
+    probs = policy.get_all_action_probabilities([0])
+
+    np.testing.assert_allclose(probs, [0.1, 0.1, 0.7, 0.1])
 
 
 # ContinuousActionMLPPolicy

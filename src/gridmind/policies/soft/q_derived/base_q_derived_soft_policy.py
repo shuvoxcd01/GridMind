@@ -52,6 +52,9 @@ class BaseQDerivedSoftPolicy(BaseSoftPolicy):
         return action
 
     def get_action_prob(self, state, action, action_mask=None):
+        if action_mask is not None and not action_mask[action]:
+            return 0.0
+
         greedy_action = self._get_greedy_action(state, action_mask=action_mask)
 
         num_valid_actions = (
