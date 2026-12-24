@@ -56,3 +56,20 @@ jobs:
             --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Run tests
         run: python -m pytest -q
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          # Keep in step with build.tools.python in .readthedocs.yaml.
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+      - name: Install docs dependencies
+        # Same as Read the Docs: only the Sphinx toolchain, not gridmind itself.
+        # AutoAPI reads the source statically, so torch etc. are not needed.
+        run: python -m pip install -r docs/requirements.txt
+      - name: Build docs (warnings are errors)
+        run: python -m sphinx -W --keep-going -b html docs docs/_build/html
