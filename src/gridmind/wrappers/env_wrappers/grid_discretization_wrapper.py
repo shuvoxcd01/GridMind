@@ -22,6 +22,7 @@ class GridDiscretizationWrapper(BaseGymWrapper):
 
     Algorithm:
         For each dimension:
+
         1. Optionally clip observation to [low, high] bounds
         2. Normalize to [0, 1]: (obs - low) / (high - low)
         3. Multiply by num_bins and floor: int(normalized * num_bins)
@@ -30,7 +31,8 @@ class GridDiscretizationWrapper(BaseGymWrapper):
 
     State Mapping:
         Uses row-major ordering to convert multi-dimensional bin indices to a
-        single integer state. For example, with bins_per_dim=[20, 15]:
+        single integer state. For example, with bins_per_dim=[20, 15]::
+
             state = bin_indices[0] * 15 + bin_indices[1]
             Total states = 20 * 15 = 300
 
