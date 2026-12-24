@@ -10,7 +10,7 @@ Welcome to GridMind's documentation!
    :maxdepth: 2
    :caption: Contents:
 
-   modules
+   API Reference <autoapi/gridmind/index>
 
 Indices and tables
 ==================

@@ -6,32 +6,26 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-import os
-import sys
-
-# Get the absolute path to the src/ directory
-sys.path.insert(0, os.path.abspath("../src"))
-
+import re
+from pathlib import Path
 
 project = "GridMind"
 copyright = "2025, Falguni Das Shuvo"
 author = "Falguni Das Shuvo"
-release = "0.0.6"
+# Read the version from pyproject.toml so it cannot drift from the package.
+_pyproject = (Path(__file__).parent.parent / "pyproject.toml").read_text()
+release = re.search(r'^version = "([^"]+)"', _pyproject, re.MULTILINE).group(1)
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
 extensions = [
-    "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
-    "sphinx.ext.autosummary",
-    "sphinx.ext.intersphinx",
-    "autoapi.extension",  # Try this instead
+    "autoapi.extension",
 ]
 
 
-templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 
@@ -39,8 +33,15 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = "sphinx_rtd_theme"
-html_static_path = ["_static"]
 
 
+# AutoAPI parses the source statically (no imports), so the docs build without
+# installing gridmind or its heavy dependencies (torch, gymnasium, ...).
 autoapi_type = "python"
-autoapi_dirs = ["../src/gridmind"]  # Adjust based on your package structure
+autoapi_dirs = ["../src/gridmind"]
+# The API reference is linked from index.rst's toctree explicitly.
+autoapi_add_toctree_entry = False
+
+# Render docstring "Attributes" sections as fields; AutoAPI already documents
+# the attributes themselves, so the default would describe them twice.
+napoleon_use_ivar = True
