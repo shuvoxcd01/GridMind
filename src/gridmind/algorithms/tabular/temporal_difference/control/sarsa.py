@@ -98,7 +98,9 @@ class SARSA(BaseLearningAlgorithm):
                     action
                 ] + self.step_size * (
                     reward
-                    + self.discount_factor * self.q_values[next_obs][next_action]
+                    + self.discount_factor
+                    * self.q_values[next_obs][next_action]
+                    * (1 - terminated)
                     - self.q_values[obs][action]
                 )
                 self.policy.update_q(
