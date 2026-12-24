@@ -51,7 +51,7 @@ This library is also designed to serve as a companion for readers of the book *R
 
 </td>
 <td valign="top">
-<img src="example_usage/demo.gif" alt="Demo" width="300">
+<img src="https://raw.githubusercontent.com/shuvoxcd01/GridMind/main/example_usage/demo.gif" alt="Demo" width="300">
 
 *Figure: GridMind on different environments.*
 </td>
