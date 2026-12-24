@@ -185,3 +185,20 @@ def test_divergence_detector_alone_also_splits_into_epochs():
     # No evaluator, so the default interval applies: 25 // 10 = 2.
     assert algorithm.epochs == [2] * 12 + [1]
     assert detector.calls == 13
+
+
+@pytest.mark.parametrize("evaluator_first", [True, False])
+def test_registering_evaluator_and_detector_together_warns(caplog, evaluator_first):
+    algorithm = CountingAlgorithm()
+    register = [
+        lambda: algorithm.register_performance_evaluator(CountingEvaluator()),
+        lambda: algorithm.register_divergence_detector(NeverDivergesDetector()),
+    ]
+    if not evaluator_first:
+        register.reverse()
+
+    register[0]()
+    assert "meant to be used one at a time" not in caplog.text
+
+    register[1]()
+    assert "meant to be used one at a time" in caplog.text
