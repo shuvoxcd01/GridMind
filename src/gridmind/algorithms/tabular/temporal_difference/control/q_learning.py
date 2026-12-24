@@ -87,13 +87,20 @@ class QLearning(BaseLearningAlgorithm):
 
                 next_obs, reward, terminated, truncated, info = self.env.step(action)
 
+                if terminated:
+                    next_max_q = 0.0
+                else:
+                    next_q_values = self.q_values[next_obs]
+                    next_action_mask = info.get("action_mask", None)
+                    if next_action_mask is not None:
+                        next_q_values = next_q_values[next_action_mask.astype(bool)]
+                    next_max_q = np.max(next_q_values)
+
                 self.q_values[obs][action] = self.q_values[obs][
                     action
                 ] + self.step_size * (
                     reward
-                    + self.discount_factor
-                    * np.max(self.q_values[next_obs])
-                    * (1 - terminated)
+                    + self.discount_factor * next_max_q
                     - self.q_values[obs][action]
                 )
                 self.policy.update_q(
