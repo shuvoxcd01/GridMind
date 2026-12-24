@@ -72,23 +72,21 @@ To use GridMind, you’ll need:
 
 1. **Installation**: Install it from **PyPI**:
     ```bash
-    pip install "gridmind[all]"
+    pip install gridmind
     ```
     Or clone the repository and install it from source:
     ```bash
     git clone https://github.com/shuvoxcd01/GridMind.git
     cd GridMind
-    pip install ".[all]"
+    pip install .
     ```
 
-    Optional extras:
-    - `fun_app`: `torch` and `torchinfo`.
+    The tabular algorithms need nothing more. Optional extras, for example `pip install "gridmind[all]"`:
+    - `fun_app`: `torch` and `torchinfo`, needed by the function approximation and evolutionary algorithms, and for TensorBoard logging (`write_summary=True`).
     - `examples`: environments used by the examples (`gymnasium[toy-text]`, `minigrid`, `rl-worlds`), including rendering support.
     - `all`: everything above, plus `gymnasium[box2d]`.
 
-    > **Note**: GridMind currently needs `torch` for every algorithm, including the tabular ones, but `torch` is not yet a core dependency. Install `all`, or at least `fun_app`; a plain `pip install gridmind` will fail on import.
-
-2. **Basic Usage** (rendering needs the `examples` extra, included in `all`):
+2. **Basic Usage** (rendering needs the `examples` extra):
     ```python
     from gridmind.algorithms import QLearningTabular
     import gymnasium as gym
