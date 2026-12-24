@@ -134,12 +134,6 @@ class BaseLearningAlgorithm(ABC):
     def _preprocess(self, observation):
         return observation
 
-    def speculate_divergence(self):
-        if self.current_avg_return is None or self.prev_avg_return is None:
-            return False
-
-        return self.current_avg_return < self.prev_avg_return * 0.5
-
     @abstractmethod
     def _get_state_value_fn(self, force_functional_interface: bool = True):
         raise NotImplementedError("This method must be overridden")
