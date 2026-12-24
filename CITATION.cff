@@ -2,8 +2,6 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "GridMind: A Reinforcement Learning Algorithms Library"
-version: 0.0.7.1
-date-released: 2024-08-23
 url: "https://github.com/shuvoxcd01/GridMind"
 repository-code: "https://github.com/shuvoxcd01/GridMind"
 authors:
