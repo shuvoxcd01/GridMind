@@ -13,6 +13,11 @@ class BaseNNEstimator(nn.Module):
         use_bias: bool = True,
     ):
         super().__init__()
+        if num_hidden_layers > 0 and in_features != out_features:
+            raise ValueError(
+                f"in_features ({in_features}) must equal out_features "
+                f"({out_features}): both are the hidden-layer width."
+            )
         num_input_features = math.prod(observation_shape)
         self.num_hidden_layers = num_hidden_layers
         self.in_features = in_features
