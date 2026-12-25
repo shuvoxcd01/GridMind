@@ -1,0 +1,93 @@
+name: Nightly regression
+
+# Trains every algorithm and checks that it still learns (tests/regression).
+# The report is on the run's summary page; a failure also opens an issue, or
+# comments on the one that is already open.
+
+on:
+  schedule:
+    # 20:17 UTC = 02:17 in Dhaka. Not on the hour, when GitHub is busiest.
+    # Scheduled runs use this file from the default branch (main).
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-regression-${{ github.ref }}
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Nightly runs test dev; manual runs test the branch they are started on.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install package with test dependencies
+        # CPU-only torch wheels keep the install small.
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[fun_app]" pytest \
+            --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Run regression tests
+        env:
+          TQDM_DISABLE: "1"
+        run: python -m pytest tests/regression -m regression -q --regression-report report
+      - name: Publish the report on the summary page
+        if: always()
+        run: |
+          mkdir -p report
+          if [ ! -f report/report.md ]; then
+            echo "## ❌ The run stopped before it could write a report" > report/report.md
+          fi
+          printf '\nTested commit: %s\n' "$(git rev-parse HEAD || echo unknown)" >> report/report.md
+          cat report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report and learning curves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-report
+          path: report
+          retention-days: 30
+
+  report-failure:
+    needs: regression
+    # Manual runs don't open issues: whoever started one is already watching it.
+    # Not failure(): that misses a job that was cancelled for running too long.
+    if: always() && needs.regression.result != 'success' && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        # Missing if the job was killed before the upload.
+        continue-on-error: true
+        with:
+          name: regression-report
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -f report.md ] || echo "The run stopped before it could write a report." > report.md
+          printf '\n[Full run, logs and learning curves](%s)\n' "$RUN_URL" >> report.md
+
+          gh label create nightly-regression --color B60205 \
+            --description "Nightly regression run failed" --force
+          issue=$(gh issue list --label nightly-regression --state open \
+            --limit 1 --json number --jq '.[].number')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file report.md
+          else
+            gh issue create --title "Nightly regression failed" \
+              --label nightly-regression --body-file report.md
+          fi
