@@ -65,7 +65,7 @@ class ActorCriticPolicy(BaseParameterizedPolicy):
         logits = self.actor(state)
         dist = Categorical(logits=logits)
 
-        action_prob = dist.probs[action]
+        action_prob = dist.probs[..., action]
 
         return action_prob
 
