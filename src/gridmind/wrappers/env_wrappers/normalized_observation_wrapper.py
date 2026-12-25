@@ -1,12 +1,23 @@
-from gridmind.wrappers.env_wrappers.base_gym_wrapper import BaseGymWrapper
+from gridmind.wrappers.env_wrappers.base_gym_wrapper import (
+    BaseGymWrapper,
+    resolve_finite_bounds,
+)
 
 
 class NormalizedObservationWrapper(BaseGymWrapper):
-    def __init__(self, env):
+    """Scales observations to [0, 1] using the observation space's bounds.
+
+    ``low`` and ``high`` (scalars or arrays) override those bounds, and are
+    required when the space has infinite bounds (e.g. CartPole's velocities).
+    Observations are not clipped: values outside the bounds map outside [0, 1].
+    """
+
+    def __init__(self, env, low=None, high=None):
         super().__init__(env)
 
-        self.observation_space_low = self.env.observation_space.low
-        self.observation_space_high = self.env.observation_space.high
+        self.observation_space_low, self.observation_space_high = resolve_finite_bounds(
+            self.env.observation_space, low, high
+        )
 
     def normalize_observation(self, observation):
         normalized_observation = (observation - self.observation_space_low) / (
