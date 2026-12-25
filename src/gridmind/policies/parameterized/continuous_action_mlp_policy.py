@@ -74,8 +74,10 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
     def get_statistic(self, state):
         logits = self.forward(state)
 
-        means = logits[0::2]
-        stds = torch.exp(logits[1::2])
+        # The output interleaves (mean, log-std) per action along the last
+        # dimension; slice that one so a leading batch dimension is kept.
+        means = logits[..., 0::2]
+        stds = torch.exp(logits[..., 1::2])
 
         return means, stds
 
