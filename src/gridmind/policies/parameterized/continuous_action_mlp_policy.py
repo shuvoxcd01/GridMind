@@ -24,6 +24,7 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
                 f"({out_features}): both are the hidden-layer width."
             )
         num_input_features = math.prod(observation_shape)
+        self.observation_ndim = len(observation_shape)
         self.num_hidden_layers = num_hidden_layers
         self.in_features = in_features
         self.out_features = out_features
@@ -63,6 +64,9 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
         )
 
     def forward(self, x):
+        # Flatten the observation dimensions only, keeping any leading batch
+        # dimension: (*obs_shape) -> (n,) and (B, *obs_shape) -> (B, n).
+        x = x.reshape(*x.shape[: x.dim() - self.observation_ndim], -1)
         for hidden_layer in self.hidden_layers:
             x = hidden_layer(x)
 
