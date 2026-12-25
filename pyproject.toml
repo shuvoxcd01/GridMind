@@ -19,3 +19,7 @@ Repository = "https://github.com/shuvoxcd01/GridMind.git"
 examples=["gymnasium[toy-text]==1.0.0", "rl-worlds==0.0.3.post1", "minigrid==3.0.0"]
 fun_app=["torch==2.4.1", "torchinfo==1.8.0"]
 all=["torch==2.4.1", "torchinfo==1.8.0", "gymnasium[toy-text]==1.0.0",  "gymnasium[box2d]==1.0.0", "rl-worlds==0.0.3.post1", "minigrid==3.0.0"]
+
+[tool.pytest.ini_options]
+markers = ["regression: slow learning tests, run nightly (pytest tests/regression -m regression)"]
+addopts = "-m 'not regression'"
