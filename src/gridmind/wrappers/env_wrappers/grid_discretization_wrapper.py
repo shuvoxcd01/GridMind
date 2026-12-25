@@ -4,13 +4,16 @@ This module provides a simple, robust wrapper that discretizes continuous
 observations into discrete states using uniform grid binning.
 """
 
-from typing import Union
+from typing import Optional, Union
 
 import gymnasium
 import numpy as np
 from gymnasium.spaces import Box, Discrete
 
-from gridmind.wrappers.env_wrappers.base_gym_wrapper import BaseGymWrapper
+from gridmind.wrappers.env_wrappers.base_gym_wrapper import (
+    BaseGymWrapper,
+    resolve_finite_bounds,
+)
 
 
 class GridDiscretizationWrapper(BaseGymWrapper):
@@ -46,14 +49,18 @@ class GridDiscretizationWrapper(BaseGymWrapper):
     clip : bool, optional
         Whether to clip observations to [low, high] before discretizing.
         Default: True. Recommended to prevent out-of-bounds issues.
+    low, high : float or array-like, optional
+        Bounds to discretize between, overriding the observation space's.
+        Required when the space has infinite bounds (e.g. CartPole's
+        velocities), since an infinite range cannot be split into bins.
 
     Raises
     ------
     TypeError
         If the observation space is not Box (continuous).
     ValueError
-        If bins_per_dim dimensions don't match observation space, or if
-        bins_per_dim contains values <= 0.
+        If bins_per_dim dimensions don't match observation space, if
+        bins_per_dim contains values <= 0, or if any bound is not finite.
 
     Examples
     --------
@@ -89,9 +96,9 @@ class GridDiscretizationWrapper(BaseGymWrapper):
     clip : bool
         Whether observations are clipped to bounds.
     obs_low : np.ndarray
-        Lower bounds of the original observation space.
+        Lower bounds used for discretization.
     obs_high : np.ndarray
-        Upper bounds of the original observation space.
+        Upper bounds used for discretization.
     obs_shape : tuple
         Shape of the original observation space.
     """
@@ -101,6 +108,8 @@ class GridDiscretizationWrapper(BaseGymWrapper):
         env: gymnasium.Env,
         bins_per_dim: Union[int, list[int]],
         clip: bool = True,
+        low: Optional[Union[float, np.ndarray]] = None,
+        high: Optional[Union[float, np.ndarray]] = None,
     ):
         """Initialize the grid discretization wrapper.
 
@@ -112,6 +121,9 @@ class GridDiscretizationWrapper(BaseGymWrapper):
             Number of bins per dimension.
         clip : bool, optional
             Whether to clip observations to bounds, by default True.
+        low, high : float or array-like, optional
+            Bounds overriding the observation space's; required if it has
+            infinite bounds.
         """
         super().__init__(env)
 
@@ -122,8 +134,9 @@ class GridDiscretizationWrapper(BaseGymWrapper):
                 f"got {type(env.observation_space).__name__}"
             )
 
-        self.obs_low = env.observation_space.low
-        self.obs_high = env.observation_space.high
+        self.obs_low, self.obs_high = resolve_finite_bounds(
+            env.observation_space, low, high
+        )
         self.obs_shape = env.observation_space.shape
         self.clip = clip
 
@@ -186,10 +199,10 @@ class GridDiscretizationWrapper(BaseGymWrapper):
             obs = observation
 
         # Step 2: Normalize to [0, 1] for each dimension
-        # Handle potential division by zero for infinite bounds
+        # Bounds are finite; low == high gives a division by zero
         with np.errstate(divide="ignore", invalid="ignore"):
             normalized = (obs - self.obs_low) / (self.obs_high - self.obs_low)
-            # Replace NaN/Inf with 0 (happens when low == high or infinite bounds)
+            # A dimension with low == high has a single bin
             normalized = np.nan_to_num(normalized, nan=0.0, posinf=1.0, neginf=0.0)
 
         # Step 3: Convert to bin indices
