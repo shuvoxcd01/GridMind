@@ -82,7 +82,12 @@ class AtariPolicy(BaseParameterizedPolicy):
         logits = self.forward(state)
         dist = Categorical(logits=logits)
 
-        action_prob = dist.probs[action]
+        # Index the action (last) dimension, not the batch dimension.
+        action_prob = dist.probs[..., action]
+
+        # forward() adds a batch dimension to a single state; drop it again.
+        if state.ndim == 3:
+            action_prob = action_prob.squeeze(0)
 
         return action_prob
 

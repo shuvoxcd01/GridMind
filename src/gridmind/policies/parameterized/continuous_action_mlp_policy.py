@@ -17,7 +17,14 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
         use_bias: bool = True,
     ):
         super().__init__(observation_shape=observation_shape, num_actions=num_actions)
+
+        if num_hidden_layers > 0 and in_features != out_features:
+            raise ValueError(
+                f"in_features ({in_features}) must equal out_features "
+                f"({out_features}): both are the hidden-layer width."
+            )
         num_input_features = math.prod(observation_shape)
+        self.observation_ndim = len(observation_shape)
         self.num_hidden_layers = num_hidden_layers
         self.in_features = in_features
         self.out_features = out_features
@@ -57,6 +64,9 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
         )
 
     def forward(self, x):
+        # Flatten the observation dimensions only, keeping any leading batch
+        # dimension: (*obs_shape) -> (n,) and (B, *obs_shape) -> (B, n).
+        x = x.reshape(*x.shape[: x.dim() - self.observation_ndim], -1)
         for hidden_layer in self.hidden_layers:
             x = hidden_layer(x)
 
@@ -74,8 +84,10 @@ class ContinuousActionMLPPolicy(BaseParameterizedPolicy):
     def get_statistic(self, state):
         logits = self.forward(state)
 
-        means = logits[0::2]
-        stds = torch.exp(logits[1::2])
+        # The output interleaves (mean, log-std) per action along the last
+        # dimension; slice that one so a leading batch dimension is kept.
+        means = logits[..., 0::2]
+        stds = torch.exp(logits[..., 1::2])
 
         return means, stds
 

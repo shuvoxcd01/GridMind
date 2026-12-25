@@ -47,6 +47,11 @@ def seed_everything(seed: int):
     torch.manual_seed(seed)
 
 
+def environment_name(env):
+    """The Gymnasium id, or the class name for the environments in envs.py."""
+    return env.spec.id if env.spec else type(env.unwrapped).__name__
+
+
 # --- Prediction: root mean squared error against the exact values ---
 
 PREDICTION_CASES = {
@@ -82,7 +87,9 @@ def test_prediction(name, record_case):
         squared_errors = [(value(s) - s / 6) ** 2 for s in range(1, 6)]
         errors.append(float(np.sqrt(np.mean(squared_errors))))
 
-    record_case(name, "RMSE", errors, max_error, higher_is_better=False)
+    record_case(
+        name, environment_name(env), "RMSE", errors, max_error, higher_is_better=False
+    )
     assert np.mean(errors) <= max_error
 
 
@@ -269,6 +276,9 @@ def test_control(name, record_case, save_learning_curves):
         curves.append([float(r) for r in env.return_queue])
         scores.append(average_return(case, algorithm))
 
-    save_learning_curves(name, curves)
-    record_case(name, "return", scores, case.min_return, higher_is_better=True)
+    environment = environment_name(env)
+    save_learning_curves(name, environment, curves)
+    record_case(
+        name, environment, "return", scores, case.min_return, higher_is_better=True
+    )
     assert np.mean(scores) >= case.min_return
