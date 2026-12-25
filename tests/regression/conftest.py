@@ -36,11 +36,12 @@ def _report_dir(config):
 def record_case(record_property):
     """Record a case's scores (one per seed) for the report."""
 
-    def record(name, metric, scores, threshold, higher_is_better):
+    def record(name, environment, metric, scores, threshold, higher_is_better):
         record_property(
             "case",
             {
                 "name": name,
+                "environment": environment,
                 "metric": metric,
                 "scores": scores,
                 "threshold": threshold,
@@ -56,7 +57,7 @@ def save_learning_curves(request):
     """Plot the smoothed training returns, one line per seed."""
     report_dir = _report_dir(request.config)
 
-    def save(name, curves):
+    def save(name, environment, curves):
         if report_dir is None:
             return
 
@@ -68,7 +69,11 @@ def save_learning_curves(request):
             window = max(len(returns) // 50, 1)
             smoothed = np.convolve(returns, np.ones(window) / window, mode="valid")
             axes.plot(np.arange(len(smoothed)) + window, smoothed, label=f"seed {seed}")
-        axes.set(title=name, xlabel="training episode", ylabel="return (smoothed)")
+        axes.set(
+            title=f"{name} on {environment}",
+            xlabel="training episode",
+            ylabel="return (smoothed)",
+        )
         axes.legend()
         figure.savefig(report_dir / f"{name}.png", dpi=120)
 
@@ -87,7 +92,7 @@ def _row(report, baseline):
     seconds = f"{report.duration:.0f}s"
     if case is None:  # crashed before it could be scored
         name = report.nodeid.split("::")[-1]
-        return f"| {name} | ❌ {report.outcome}, no score | | | | | {seconds} |"
+        return f"| {name} | | | ❌ {report.outcome}, no score | | | | | {seconds} |"
 
     score, threshold = float(np.mean(case["scores"])), case["threshold"]
     expected = baseline.get(case["name"])
@@ -101,8 +106,8 @@ def _row(report, baseline):
     expected = "new" if expected is None else f"{expected:.4g}"
     seeds = ", ".join(f"{s:.3g}" for s in case["scores"])
     return (
-        f"| {case['name']} ({case['metric']}) | {status} | {score:.4g} "
-        f"| {expected} | {limit} | {seeds} | {seconds} |"
+        f"| {case['name']} | {case['metric']} | {case['environment']} "
+        f"| {status} | {score:.4g} | {expected} | {limit} | {seeds} | {seconds} |"
     )
 
 
@@ -123,8 +128,9 @@ def pytest_sessionfinish(session):
     lines = [
         f"## {headline}",
         "",
-        "| Case | Status | Score | Baseline | Limit | Per seed | Time |",
-        "|---|---|---|---|---|---|---|",
+        "| Algorithm | Metric | Environment | Status | Score | Baseline | Limit "
+        "| Per seed | Time |",
+        "|---|---|---|---|---|---|---|---|---|",
         *(_row(r, baseline) for r in RESULTS),
     ]
     (report_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
