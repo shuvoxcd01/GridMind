@@ -1,0 +1,18 @@
+{
+  "td0": 0.0207,
+  "n_step_td": 0.0187,
+  "mc_every_visit": 0.0124,
+  "mc_every_visit_incremental": 0.0256,
+  "q_learning": -13.0,
+  "sarsa": -17.0,
+  "n_step_sarsa": -17.4,
+  "mc_exploring_starts": -2.0,
+  "mc_off_policy": -2.0,
+  "semi_gradient_sarsa": -2.0,
+  "deep_q_learning": 179.17,
+  "reinforce": 131.75,
+  "reinforce_with_baseline": 322.46,
+  "actor_critic": 86.47,
+  "ppo": 480.27,
+  "neuroevolution": 486.09
+}
