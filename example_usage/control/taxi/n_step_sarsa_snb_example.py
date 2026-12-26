@@ -1,4 +1,4 @@
-from gridmind.algorithms.tabular.n_step.control.n_step_sarsa import NStepSARSA
+from gridmind.algorithms.tabular.n_step.control.n_step_sarsa_snb import NStepSARSASnB
 from gridmind.utils.performance_evaluation.basic_performance_evaluator import (
     BasicPerformanceEvaluator,
 )
@@ -10,7 +10,7 @@ import logging
 logging.basicConfig(level=logging.INFO)
 
 env = gym.make("Taxi-v3")
-agent = NStepSARSA(env=env, n=30, step_size=0.01)
+agent = NStepSARSASnB(env=env, n=30, step_size=0.01)
 
 eval_env = gym.make("Taxi-v3")
 performance_evaluator = BasicPerformanceEvaluator(

@@ -7,8 +7,8 @@ from gridmind.algorithms.tabular.monte_carlo.prediction.monte_carlo_every_visit_
 from gridmind.algorithms.tabular.monte_carlo.prediction.monte_carlo_every_visit_prediction_incremental import (
     MonteCarloEveryVisitPredictionIncremental,
 )
-from gridmind.algorithms.tabular.n_step.prediction.n_step_td_prediction import (
-    NStepTDPrediction,
+from gridmind.algorithms.tabular.n_step.prediction.n_step_td_prediction_snb import (
+    NStepTDPredictionSnB,
 )
 from gridmind.algorithms.tabular.temporal_difference.prediction.td_0_prediction import (
     TD0Prediction,
@@ -39,7 +39,7 @@ algorithm.evaluate_policy(num_episodes=5000)
 V = algorithm.get_state_value_fn()
 
 
-algorithm2 = NStepTDPrediction(
+algorithm2 = NStepTDPredictionSnB(
     env=env, policy=policy, n=50, discount_factor=1, step_size=0.005
 )
 

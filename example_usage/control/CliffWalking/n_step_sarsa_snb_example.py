@@ -1,10 +1,10 @@
-from gridmind.algorithms.tabular.n_step.control.n_step_sarsa import NStepSARSA
+from gridmind.algorithms.tabular.n_step.control.n_step_sarsa_snb import NStepSARSASnB
 from gridmind.utils.vis_util import print_state_action_values
 import gymnasium as gym
 
 
 env = gym.make("CliffWalking-v0")
-agent = NStepSARSA(env=env, n=50, step_size=0.01)
+agent = NStepSARSASnB(env=env, n=50, step_size=0.01)
 
 agent.optimize_policy(num_episodes=10000)
 

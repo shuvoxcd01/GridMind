@@ -26,8 +26,8 @@ from gridmind.algorithms.tabular.monte_carlo.prediction.monte_carlo_every_visit_
 from gridmind.algorithms.tabular.monte_carlo.prediction.monte_carlo_every_visit_prediction_incremental import (
     MonteCarloEveryVisitPredictionIncremental,
 )
-from gridmind.algorithms.tabular.n_step.prediction.n_step_td_prediction import (
-    NStepTDPrediction,
+from gridmind.algorithms.tabular.n_step.prediction.n_step_td_prediction_snb import (
+    NStepTDPredictionSnB,
 )
 from gridmind.algorithms.tabular.temporal_difference.prediction.td_0_prediction import (
     TD0Prediction,
@@ -58,7 +58,7 @@ PREDICTION_CASES = {
     "td0": lambda env, policy: TD0Prediction(
         env, policy, step_size=0.02, discount_factor=1.0
     ),
-    "n_step_td": lambda env, policy: NStepTDPrediction(
+    "n_step_td": lambda env, policy: NStepTDPredictionSnB(
         env, policy, n=3, step_size=0.01, discount_factor=1.0
     ),
     "mc_every_visit": lambda env, policy: MonteCarloEveryVisitPrediction(
