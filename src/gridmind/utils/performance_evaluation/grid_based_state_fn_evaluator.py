@@ -44,9 +44,9 @@ class GridBasedStateFnEvaluator(BasePerformanceEvaluator):
 
     def evaluate_performance(self):
         assert (
-            self.action_value_fn_retriever is None
-            or self.state_value_fn_retriever is None
-        ), "Both the state_value_fn_retriever and the action_value_fn_retriever cannot be None"
+            self.action_value_fn_retriever is not None
+            or self.state_value_fn_retriever is not None
+        ), "Either state_value_fn_retriever or action_value_fn_retriever must be set"
 
         if self.state_value_fn_retriever is None:
             assert self.actions is not None, "actions not set"
