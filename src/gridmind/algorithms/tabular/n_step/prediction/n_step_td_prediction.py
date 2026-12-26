@@ -11,6 +11,13 @@ from tqdm import tqdm
 
 
 class NStepTDPrediction(BaseLearningAlgorithm):
+    """n-step TD prediction (Sutton & Barto, 2018, Section 7.1) that handles truncation.
+
+    After a time-limit cutoff the target still bootstraps from V(S_T); only a
+    real termination ends the return. :class:`NStepTDPredictionSnB` is the
+    book version.
+    """
+
     def __init__(
         self,
         env: Env,
@@ -60,6 +67,7 @@ class NStepTDPrediction(BaseLearningAlgorithm):
         for i_ep in tqdm(range(num_episodes)):
             trajectory.clear()
             T = np.inf
+            truncated = False
             obs, info = self.env.reset()
 
             for t in itertools.count():
@@ -90,9 +98,11 @@ class NStepTDPrediction(BaseLearningAlgorithm):
                             self.discount_factor ** (i - tau - 1)
                         ) * trajectory.get_reward(timestep=i)
 
-                    if tau + self.n < T:
-                        _s = trajectory.get_state(timestep=tau + self.n)
-                        _return += (self.discount_factor**self.n) * self.V[_s]
+                    # A time-limit cutoff is not a real end: still bootstrap.
+                    boot = min(tau + self.n, T)
+                    if boot < T or (truncated and not terminated):
+                        _s = trajectory.get_state(timestep=boot)
+                        _return += (self.discount_factor ** (boot - tau)) * self.V[_s]
 
                     state_to_update = trajectory.get_state(timestep=tau)
                     self.V[state_to_update] = self.V[

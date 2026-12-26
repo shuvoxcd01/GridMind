@@ -17,6 +17,13 @@ from tqdm import tqdm
 
 
 class NStepSARSA(BaseLearningAlgorithm):
+    """n-step SARSA (Sutton & Barto, 2018, Section 7.2) that handles truncation.
+
+    After a time-limit cutoff the target still bootstraps from Q(S_T, A_T);
+    only a real termination ends the return. :class:`NStepSARSASnB` is the
+    book version.
+    """
+
     def __init__(
         self,
         env: Env,
@@ -87,6 +94,7 @@ class NStepSARSA(BaseLearningAlgorithm):
         for i_ep in tqdm(range(num_episodes)):
             trajectory.clear()
             T = np.inf
+            truncated = False
             obs, info = self.env.reset()
             action = self.policy.get_action(state=obs)
             trajectory.update_step(state=obs, action=action, reward=None, timestep=0)
@@ -103,10 +111,11 @@ class NStepSARSA(BaseLearningAlgorithm):
                         state=next_obs, action=None, reward=None, timestep=t + 1
                     )
 
-                    done = terminated or truncated
-                    if done:
+                    if terminated or truncated:
                         T = t + 1
-                    else:
+                    # After a cutoff the last state still needs an action to
+                    # bootstrap from; only a real end has none.
+                    if not terminated:
                         next_action = self.policy.get_action(state=next_obs)
                         trajectory.update_step(
                             state=next_obs,
@@ -127,11 +136,13 @@ class NStepSARSA(BaseLearningAlgorithm):
                             self.discount_factor ** (i - tau - 1)
                         ) * trajectory.get_reward(timestep=i)
 
-                    if tau + self.n < T:
-                        _s, _a = trajectory.get_state_action(timestep=tau + self.n)
-                        _return += (self.discount_factor**self.n) * self.q_values[_s][
-                            _a
-                        ]
+                    # A time-limit cutoff is not a real end: still bootstrap.
+                    boot = min(tau + self.n, T)
+                    if boot < T or (truncated and not terminated):
+                        _s, _a = trajectory.get_state_action(timestep=boot)
+                        _return += (
+                            self.discount_factor ** (boot - tau)
+                        ) * self.q_values[_s][_a]
 
                     state_to_update, action_to_update = trajectory.get_state_action(
                         timestep=tau
