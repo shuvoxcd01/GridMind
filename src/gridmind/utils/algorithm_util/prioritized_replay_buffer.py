@@ -133,6 +133,12 @@ class PrioritizedReplayBuffer(SimpleReplayBuffer):
     - Efficient O(log n) sampling and updates via sum-tree
     - Handles both absolute and epsilon-based priorities
     - Extends SimpleReplayBuffer for compatibility
+
+    Known issues (to be fixed later):
+    - Before the buffer is full, floating-point drift in the sum tree can make
+      ``sample()`` pick an empty slot and crash.
+    - ``sample(sequential=True)`` is not in time order once the buffer wraps.
+    - The inherited ``pop()`` and ``extend()`` don't work on this buffer.
     """
 
     def __init__(
