@@ -70,6 +70,7 @@ def print_value_table(
     feature2_name="Feature2",
     filename: str = None,
     append: bool = False,
+    title: Optional[str] = None,
 ):
     # Ensure inputs are of the same length
     if not (len(feature1) == len(feature2) == len(state_values)):
@@ -95,15 +96,18 @@ def print_value_table(
 
     # Add column headers and print the table
     headers = [f"{feature1_name} \\ {feature2_name}"] + feature2_values
+    text = tabulate(table, headers=headers, tablefmt="grid")
+    if title is not None:
+        text = f"{title}\n{text}"
 
     if filename is not None:
         filemode = "a" if append else "w"
         with open(filename, mode=filemode) as file:
-            print(tabulate(table, headers=headers, tablefmt="grid"), file=file)
+            print(text, file=file)
             file.write("\n")
 
     else:
-        print(tabulate(table, headers=headers, tablefmt="grid"))
+        print(text)
         print("\n")
 
 

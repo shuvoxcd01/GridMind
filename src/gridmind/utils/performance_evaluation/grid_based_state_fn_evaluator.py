@@ -7,6 +7,7 @@ from gridmind.utils.performance_evaluation.base_performance_evaluator import (
 )
 from gridmind.utils.vis_util import print_value_table
 from gymnasium import Env
+import numpy as np
 
 
 class GridBasedStateFnEvaluator(BasePerformanceEvaluator):
@@ -41,8 +42,15 @@ class GridBasedStateFnEvaluator(BasePerformanceEvaluator):
         self.feature_x_idx = feature_x_idx
         self.feature_y_idx = feature_y_idx
         self.state_value_fn_retriever = state_value_fn_retriever
+        self.num_evaluations = 0
 
-    def evaluate_performance(self):
+    def evaluate_performance(self, num_trained: Optional[int] = None, *args, **kwargs):
+        """Append a table of V(s) over the visited states, under a header.
+
+        :param num_trained: episodes (or steps) trained so far; the training
+            loop passes it. Left out of the header when None, e.g. when a
+            divergence detector calls the evaluator.
+        """
         assert (
             self.action_value_fn_retriever is not None
             or self.state_value_fn_retriever is not None
@@ -65,6 +73,8 @@ class GridBasedStateFnEvaluator(BasePerformanceEvaluator):
         feature_x = []
         feature_y = []
         state_values = []
+        episode_returns = []
+        episode_lengths = []
 
         for _ in range(self.num_episodes):
             observation, _ = self.env.reset()
@@ -88,6 +98,19 @@ class GridBasedStateFnEvaluator(BasePerformanceEvaluator):
 
                 done = terminated or truncated
 
+            episode_returns.append(episode_return)
+            episode_lengths.append(episode_length)
+
+        self.num_evaluations += 1
+        header = [f"Evaluation {self.num_evaluations}"]
+        if num_trained is not None:
+            header.append(f"trained: {num_trained}")
+        header += [
+            f"eval episodes: {self.num_episodes}",
+            f"mean return: {np.mean(episode_returns):.2f}",
+            f"mean length: {np.mean(episode_lengths):.1f}",
+        ]
+
         print_value_table(
             feature1=feature_x,
             feature2=feature_y,
@@ -96,4 +119,5 @@ class GridBasedStateFnEvaluator(BasePerformanceEvaluator):
             feature2_name=self.y_axis_name,
             filename=self.filename,
             append=True,
+            title=" | ".join(header),
         )
