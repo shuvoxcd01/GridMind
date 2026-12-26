@@ -177,6 +177,25 @@ def test_evaluator_runs_once_after_each_epoch():
     assert evaluator.calls == len(algorithm.epochs) == 3
 
 
+class ProgressRecordingEvaluator(ConstantEvaluator):
+    def __init__(self, epoch_eval_interval=None):
+        super().__init__(epoch_eval_interval)
+        self.num_trained = []
+
+    def evaluate_performance(self, *args, **kwargs):
+        self.num_trained.append(kwargs.get("num_trained"))
+        return super().evaluate_performance()
+
+
+def test_evaluator_is_told_how_much_has_been_trained():
+    algorithm = CountingAlgorithm()
+    evaluator = ProgressRecordingEvaluator(epoch_eval_interval=10)
+    algorithm.register_performance_evaluator(evaluator)
+    _train(algorithm, 25)
+    # Includes the epoch just finished, like the TensorBoard step.
+    assert evaluator.num_trained == [10, 20, 25]
+
+
 def test_divergence_detector_alone_also_splits_into_epochs():
     algorithm = CountingAlgorithm()
     detector = NeverDivergesDetector()

@@ -314,7 +314,9 @@ class BaseLearningAlgorithm(ABC):
 
             if self.perform_evaluation:
                 performance_evaluation = (
-                    self.performance_evaluator.evaluate_performance()
+                    self.performance_evaluator.evaluate_performance(
+                        num_trained=num_trained
+                    )
                 )
                 if performance_evaluation:
                     # Logged against the episodes (or steps) trained so far,
