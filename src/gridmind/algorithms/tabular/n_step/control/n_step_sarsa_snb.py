@@ -22,6 +22,13 @@ class NStepSARSASnB(BaseLearningAlgorithm):
     Treats a truncated episode (time limit) like a terminated one, so the last
     n targets of a cut-off episode get no bootstrap. Use :class:`NStepSARSA`
     for time-limited environments.
+
+    Epsilon stays fixed for the whole run, as in the book's algorithm box,
+    which takes a "small epsilon > 0" as a parameter and never changes it. The
+    book mentions decay only in the text, as a condition for convergence: the
+    policy must become greedy in the limit (e.g. epsilon = 1/t). For epsilon
+    decay use :class:`NStepSARSA`. ``epsilon`` only configures the default
+    policy; a policy passed in keeps its own.
     """
 
     def __init__(
@@ -32,7 +39,7 @@ class NStepSARSASnB(BaseLearningAlgorithm):
         step_size: float = 0.5,
         discount_factor: float = 0.9,
         q_initializer: str = "zero",
-        epsilon_decay: bool = False,
+        epsilon: float = 0.1,
         summary_dir: Optional[str] = None,
         write_summary: bool = False,
     ) -> None:
@@ -49,6 +56,7 @@ class NStepSARSASnB(BaseLearningAlgorithm):
             "zero",
             "random",
         ], "q_initializer may only take the value 'zero' or 'random'"
+        assert 0 <= epsilon <= 1, "epsilon must be in the range [0, 1]"
 
         if q_initializer == "zero":
             self.q_values = defaultdict(lambda: np.zeros(self.num_actions))
@@ -59,13 +67,15 @@ class NStepSARSASnB(BaseLearningAlgorithm):
             policy
             if policy is not None
             else QTableDerivedEpsilonGreedyPolicy(
-                q_table=self.q_values, num_actions=self.num_actions
+                q_table=self.q_values,
+                num_actions=self.num_actions,
+                epsilon=epsilon,
+                allow_decay=False,
             )
         )
 
         self.step_size = step_size
         self.discount_factor = discount_factor
-        self.epsilon_decay = epsilon_decay
 
     def _get_state_value_fn(self, force_functional_interface: bool = True):
         raise NotImplementedError()

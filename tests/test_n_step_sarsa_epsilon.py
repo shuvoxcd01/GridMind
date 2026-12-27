@@ -2,6 +2,9 @@ import gymnasium as gym
 import pytest
 
 from gridmind.algorithms.tabular.n_step.control.n_step_sarsa import NStepSARSA
+from gridmind.algorithms.tabular.n_step.control.n_step_sarsa_snb import (
+    NStepSARSASnB,
+)
 
 
 def _env():
@@ -75,3 +78,31 @@ def test_n_step_sarsa_allows_a_greedy_policy_without_decay():
     algorithm = NStepSARSA(env=_env(), n=2, epsilon=0.0)
 
     assert algorithm.policy.epsilon == 0.0
+
+
+# NStepSARSASnB (book version: fixed epsilon)
+
+
+def test_n_step_sarsa_snb_uses_the_given_epsilon():
+    algorithm = NStepSARSASnB(env=_env(), n=2, epsilon=0.3)
+
+    assert algorithm.policy.epsilon == pytest.approx(0.3)
+
+
+def test_n_step_sarsa_snb_keeps_epsilon_fixed():
+    algorithm = NStepSARSASnB(env=_env(), n=2, epsilon=0.3)
+
+    _train(algorithm, num_episodes=5)
+
+    assert algorithm.policy.epsilon == pytest.approx(0.3)
+
+
+def test_n_step_sarsa_snb_has_no_epsilon_decay():
+    with pytest.raises(TypeError):
+        NStepSARSASnB(env=_env(), n=2, epsilon_decay=True)
+
+
+@pytest.mark.parametrize("epsilon", [1.5, -0.1])
+def test_n_step_sarsa_snb_rejects_invalid_epsilon(epsilon):
+    with pytest.raises(AssertionError):
+        NStepSARSASnB(env=_env(), n=2, epsilon=epsilon)
