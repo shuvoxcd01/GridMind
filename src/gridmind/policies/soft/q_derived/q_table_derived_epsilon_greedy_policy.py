@@ -66,10 +66,9 @@ class QTableDerivedEpsilonGreedyPolicy(BaseQDerivedSoftPolicy):
             self.logger.warning("Epsilon decay is not allowed.")
             return
 
-        decayed_epsilon = self.epsilon - self.decay_rate
-
-        if decayed_epsilon >= self.epsilon_min:
-            self.set_epsilon(value=decayed_epsilon)
+        # Clamp, so the last step lands on epsilon_min instead of stopping
+        # short of it.
+        self.set_epsilon(value=max(self.epsilon - self.decay_rate, self.epsilon_min))
 
     def get_q_values(self, state, action_mask=None):
         q_values = self.Q[state]
