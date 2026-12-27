@@ -48,7 +48,7 @@ This library is also designed to serve as a companion for readers of the book *R
    - **Neuroevolution**: *Control*
 
 </td>
-<td valign="top">
+<td valign="middle" align="center">
 <img src="https://raw.githubusercontent.com/shuvoxcd01/GridMind/main/example_usage/demo.gif" alt="Demo" width="300">
 
 *Figure: GridMind on different environments.*
