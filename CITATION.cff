@@ -8,8 +8,9 @@ authors:
   - family-names: "Das"
     given-names: "Falguni Shuvo"
 abstract: >-
-  GridMind is a library of reinforcement learning (RL) algorithms that
-  prioritizes tabular implementations to enhance understanding and facilitate
+  GridMind is a library of reinforcement learning (RL) algorithms. It covers
+  tabular methods, function approximation (including deep RL), and evolutionary
+  algorithms, with implementations meant to enhance understanding and facilitate
   hands-on experimentation with learning patterns in various RL algorithms.
   GridMind is compatible with gymnasium environments, making it easy to
   integrate with a wide range of standard RL environments. This library is
