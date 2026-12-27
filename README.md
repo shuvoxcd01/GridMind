@@ -84,7 +84,9 @@ To use GridMind, you’ll need:
     - `examples`: environments used by the examples (`gymnasium[toy-text]`, `minigrid`, `rl-worlds`), including rendering support.
     - `all`: everything above, plus `gymnasium[box2d]`.
 
-2. **Basic Usage** (rendering needs the `examples` extra):
+2. **Basic Usage**: the two examples below train an agent and then show it acting in the environment.
+
+    **Tabular: Q-Learning on Taxi** (rendering needs the `examples` extra):
     ```python
     from gridmind.algorithms import QLearningTabular
     import gymnasium as gym
@@ -118,6 +120,48 @@ To use GridMind, you’ll need:
         if terminated or truncated:
             obs, info = env.reset()
 
+    env.close()
+    ```
+
+    **Function approximation: Deep Q-Learning on CartPole** (needs the `fun_app` extra, and `examples` for rendering: `pip install "gridmind[fun_app,examples]"`):
+    ```python
+    from gridmind.algorithms import DeepQLearning
+    import gymnasium as gym
+
+    # Initialize the CartPole-v1 environment
+    env = gym.make("CartPole-v1")
+
+    # Without a q_network argument, a default neural network is created
+    agent = DeepQLearning(
+        env=env,
+        epsilon_decay_rate=0.0005,
+        epsilon_min=0.05,
+        replay_buffer_capacity=20_000,
+        target_network_update_frequency=500,
+    )
+
+    # Train the agent
+    agent.train(num_episodes=200)
+
+    # Get the learned (greedy) policy. With autopreprocess=True it accepts
+    # the environment's observations directly and converts them to tensors.
+    policy = agent.get_policy(autopreprocess=True)
+
+    # Close and re-open the environment for rendering
+    env.close()
+    env = gym.make("CartPole-v1", render_mode="human")
+
+    # Demonstrate the policy for one episode
+    obs, info = env.reset()
+    episode_return = 0
+    done = False
+    while not done:
+        action = policy.get_action(obs)
+        obs, reward, terminated, truncated, info = env.step(action)
+        episode_return += reward
+        done = terminated or truncated
+
+    print("Episode return: ", episode_return)
     env.close()
     ```
 
