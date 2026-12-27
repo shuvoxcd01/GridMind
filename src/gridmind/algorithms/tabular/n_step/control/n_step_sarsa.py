@@ -22,6 +22,13 @@ class NStepSARSA(BaseLearningAlgorithm):
     After a time-limit cutoff the target still bootstraps from Q(S_T, A_T);
     only a real termination ends the return. :class:`NStepSARSASnB` is the
     book version.
+
+    Exploration is epsilon-greedy. By default epsilon stays fixed, as in the
+    book. With ``epsilon_decay=True`` it is lowered once at the end of every
+    episode, by the policy's ``decay_rate``, down to ``epsilon_min``. The book
+    names this as the way to converge to the optimal policy: the policy must
+    become greedy in the limit. ``epsilon`` and ``epsilon_min`` only configure
+    the default policy; a policy passed in keeps its own settings.
     """
 
     def __init__(
@@ -32,6 +39,8 @@ class NStepSARSA(BaseLearningAlgorithm):
         step_size: float = 0.5,
         discount_factor: float = 0.9,
         q_initializer: str = "zero",
+        epsilon: float = 0.1,
+        epsilon_min: float = 0.001,
         epsilon_decay: bool = False,
         summary_dir: Optional[str] = None,
         write_summary: bool = False,
@@ -49,6 +58,11 @@ class NStepSARSA(BaseLearningAlgorithm):
             "zero",
             "random",
         ], "q_initializer may only take the value 'zero' or 'random'"
+        assert 0 <= epsilon <= 1, "epsilon must be in the range [0, 1]"
+        # epsilon_min only matters when decaying; a fixed epsilon may be lower.
+        assert (
+            0 <= epsilon_min <= epsilon if epsilon_decay else 0 <= epsilon_min
+        ), "epsilon_min must be in the range [0, epsilon]"
 
         if q_initializer == "zero":
             self.q_values = defaultdict(lambda: np.zeros(self.num_actions))
@@ -59,7 +73,11 @@ class NStepSARSA(BaseLearningAlgorithm):
             policy
             if policy is not None
             else QTableDerivedEpsilonGreedyPolicy(
-                q_table=self.q_values, num_actions=self.num_actions
+                q_table=self.q_values,
+                num_actions=self.num_actions,
+                epsilon=epsilon,
+                allow_decay=epsilon_decay,
+                epsilon_min=epsilon_min,
             )
         )
 
@@ -159,3 +177,6 @@ class NStepSARSA(BaseLearningAlgorithm):
                     )
                 if tau == T - 1:
                     break
+
+            if self.epsilon_decay:
+                self.policy.decay_epsilon()
