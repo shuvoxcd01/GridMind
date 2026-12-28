@@ -24,6 +24,7 @@ class DeepQLearning(BaseFunctionApproximationBasedLearingAlgorithm):
         step_size: float = 0.001,
         discount_factor: float = 0.99,
         batch_size: int = 32,
+        epsilon: float = 0.1,
         epsilon_decay: bool = True,
         epsilon_decay_rate: float = 0.0001,
         epsilon_min: float = 0.1,
@@ -45,10 +46,25 @@ class DeepQLearning(BaseFunctionApproximationBasedLearingAlgorithm):
         self.num_actions = env.action_space.n
         self.step_size = step_size
         self.discount_factor = discount_factor
+
+        assert 0 <= epsilon <= 1, "epsilon must be in [0, 1]."
+        if epsilon_decay:
+            assert (
+                0 <= epsilon_min <= epsilon_max <= 1
+            ), "Need 0 <= epsilon_min <= epsilon_max <= 1 when epsilon decay is on."
+
         self.epsilon_decay = epsilon_decay
         self.epsilon_decay_rate = epsilon_decay_rate
+        self.epsilon = epsilon_max if epsilon_decay else epsilon
         self.epsilon_min = epsilon_min
         self.epsilon_max = epsilon_max
+
+        if self.epsilon_decay:
+            self.logger.info(
+                f"Epsilon decay is enabled with rate: {self.epsilon_decay_rate}"
+            )
+            self.logger.info("The value of the epsilon parameter will be ignored")
+
         self.batch_size = batch_size
         self.replay_buffer = SimpleReplayBuffer(capacity=replay_buffer_capacity)
         self._current_step = 0
@@ -183,14 +199,12 @@ class DeepQLearning(BaseFunctionApproximationBasedLearingAlgorithm):
         self._current_step += 1
 
         if self.epsilon_decay:
-            epsilon = max(
+            self.epsilon = max(
                 self.epsilon_min,
                 self.epsilon_max - self.epsilon_decay_rate * self._current_step,
             )
-        else:
-            epsilon = 0.1
 
-        if torch.rand(1).item() < epsilon:
+        if torch.rand(1).item() < self.epsilon:
             return self.env.action_space.sample()
         else:
             with torch.no_grad():
