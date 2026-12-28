@@ -42,7 +42,10 @@ def test_decay_epsilon_reaches_epsilon_min(
     make_policy, epsilon, decay_rate, epsilon_min
 ):
     policy = make_policy(
-        epsilon=epsilon, decay_rate=decay_rate, epsilon_min=epsilon_min
+        epsilon=epsilon,
+        decay_rate=decay_rate,
+        epsilon_min=epsilon_min,
+        allow_decay=True,
     )
 
     for _ in range(200):
@@ -53,7 +56,9 @@ def test_decay_epsilon_reaches_epsilon_min(
 
 @pytest.mark.parametrize("make_policy", POLICIES)
 def test_decay_epsilon_subtracts_decay_rate_above_the_floor(make_policy):
-    policy = make_policy(epsilon=0.5, decay_rate=0.1, epsilon_min=0.05)
+    policy = make_policy(
+        epsilon=0.5, decay_rate=0.1, epsilon_min=0.05, allow_decay=True
+    )
 
     policy.decay_epsilon()
     policy.decay_epsilon()

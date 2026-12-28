@@ -15,7 +15,7 @@ class QNetworkDerivedEpsilonGreedyPolicy(BaseQDerivedSoftPolicy):
         num_actions: int,
         action_space=None,
         epsilon=0.1,
-        allow_decay=True,
+        allow_decay=False,
         epsilon_min=0.001,
         decay_rate=0.01,
     ):
@@ -27,6 +27,9 @@ class QNetworkDerivedEpsilonGreedyPolicy(BaseQDerivedSoftPolicy):
         self.device = next(self.Q.parameters()).device
 
         assert 0 <= epsilon <= 1, "epsilon must be in rage 0 to 1."
+        assert (
+            0 <= self.epsilon_min <= self.epsilon if self.allow_decay else True
+        ), "epsilon_min must be less than or equal to epsilon if decay is allowed."
         assert (
             num_actions == self.action_space.n
             if self.action_space is not None
