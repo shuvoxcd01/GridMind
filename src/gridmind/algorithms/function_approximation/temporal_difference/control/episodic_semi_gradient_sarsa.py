@@ -22,7 +22,9 @@ class EpisodicSemiGradientSARSA(BaseLearningAlgorithm):
         policy: Optional[QNetworkDerivedEpsilonGreedyPolicy] = None,
         step_size: float = 0.001,
         discount_factor: float = 0.9,
-        epsilon_decay: bool = True,
+        epsilon: float = 0.1,
+        epsilon_min: float = 0.01,
+        epsilon_decay: bool = False,
         feature_constructor: Callable = None,
         summary_dir: Optional[str] = None,
         write_summary: bool = False,
@@ -67,6 +69,8 @@ class EpisodicSemiGradientSARSA(BaseLearningAlgorithm):
                 q_network=self.action_value_estimator,
                 num_actions=self.env.action_space.n,
                 allow_decay=epsilon_decay,
+                epsilon=epsilon,
+                epsilon_min=epsilon_min,
             )
 
     def _determine_observation_shape(self):
@@ -155,5 +159,8 @@ class EpisodicSemiGradientSARSA(BaseLearningAlgorithm):
                 observation = next_observation
                 action = next_action
                 done = terminated or truncated
+
+            if self.policy.allow_decay:
+                self.policy.decay_epsilon()
 
             self.policy.set_network(self.action_value_estimator)
